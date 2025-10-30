@@ -1,0 +1,668 @@
+import { injectable } from "tsyringe";
+import { Services } from "../services";
+import {
+  Property,
+  PropertyDocument,
+} from "../../models/propertyModels/property";
+import { CreatePropertyDto } from "../../dtos/property";
+import { User } from "../../models/user";
+import mongoose, { Types } from "mongoose";
+import TransactionManager from "../../managers/transactionManager";
+import { PropertyViewing } from "../../models/propertyModels/propertyViewing";
+import { PropertyReport } from "../../models/propertyModels/propertyReport";
+import { TokenServices } from "../tokenService";
+import { Token } from "../../models/token";
+import Place from "../../models/places";
+import Fuse from "fuse.js";
+
+@injectable()
+export class PropertyServices extends Services<PropertyDocument> {
+  constructor(
+    protected transactionManager: TransactionManager,
+    private tokenService: TokenServices
+  ) {
+    super(Property);
+  }
+
+  public createProperty = async (
+    args: CreatePropertyDto,
+    userId: string
+  ): Promise<PropertyDocument> => {
+    return this.transactionManager.withTransaction(async () => {
+      await this.validateInput(CreatePropertyDto, args);
+
+      const session = this.transactionManager.session;
+
+      const user = await User.findById(userId).session(session);
+      if (!user) throw new Error("User not found");
+
+      const updatedToken = await Token.findOneAndUpdate(
+        {
+          userId: new Types.ObjectId(userId),
+          balance: { $gt: 0 },
+        },
+        [
+          {
+            $set: {
+              usedQuantity: { $add: ["$usedQuantity", 1] },
+              balance: {
+                $subtract: ["$totalPurchased", { $add: ["$usedQuantity", 1] }],
+              },
+            },
+          },
+        ],
+        { new: true, session }
+      );
+
+      if (!updatedToken)
+        throw new Error(
+          "No available tokens left. Please purchase one to continue."
+        );
+
+      const [createdProperty] = await this.model.create([args], { session });
+      const propertyId = createdProperty._id;
+
+      user.uploadedProperties.push(propertyId as Types.ObjectId);
+      await user.save({ session });
+
+      const { country, city } = createdProperty.location;
+      const cityExists = await Place.exists({ country, city }).session(session);
+
+      if (!cityExists) {
+        const basePlace = await Place.findOne({ country })
+          .lean()
+          .session(session);
+
+        const placeData = basePlace
+          ? {
+              ...basePlace,
+              _id: undefined,
+              city,
+              city_ascii: city,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            }
+          : { country, city };
+
+        await Place.create([placeData], { session });
+      }
+
+      return createdProperty;
+    });
+  };
+
+  public uploadPropertyMedia = async ({
+    _id,
+    files,
+  }: {
+    _id: string;
+    files: { url: string; type: "images" | "videos" }[];
+  }) => {
+    const propertyId = this.validateObjectId(_id);
+    const property = await this.model.findById(propertyId);
+    if (!property) throw new Error("Property not found");
+
+    if (!files?.length) return property;
+
+    const imageUrls: string[] = [];
+    const videoUrls: string[] = [];
+    for (const f of files) {
+      if (f.type === "images") imageUrls.push(f.url);
+      else if (f.type === "videos") videoUrls.push(f.url);
+    }
+
+    property.images ??= [];
+    property.videos ??= [];
+
+    const existingImages = new Set(property.images);
+    const existingVideos = new Set(property.videos);
+
+    const newImages = imageUrls.filter((url) => !existingImages.has(url));
+    const newVideos = videoUrls.filter((url) => !existingVideos.has(url));
+
+    if (newImages.length > 0) property.images.push(...newImages);
+    if (newVideos.length > 0) property.videos.push(...newVideos);
+
+    property.status = true;
+
+    if (newImages.length > 0 || newVideos.length > 0) {
+      await property.save();
+    }
+
+    return property;
+  };
+
+  public updateProperty = async (
+    _id: string,
+    args: CreatePropertyDto
+  ): Promise<PropertyDocument | null> => {
+    this.validateObjectId(_id);
+
+    const updatedProperty = await this.model.findByIdAndUpdate(_id, args, {
+      new: true,
+      runValidators: true,
+    });
+
+    return updatedProperty;
+  };
+
+  public updateLastActivatedAt = async (
+    _id: string,
+    userId: string
+  ): Promise<PropertyDocument | null> => {
+    return this.transactionManager.withTransaction(async () => {
+      const session = this.transactionManager.session;
+
+      const validatedPropertyId = this.validateObjectId(_id);
+
+      const validatedUserId = this.validateObjectId(userId);
+
+      const updatedToken = await Token.findOneAndUpdate(
+        {
+          userId: new Types.ObjectId(validatedUserId),
+          balance: { $gt: 0 },
+        },
+        [
+          {
+            $set: {
+              usedQuantity: { $add: ["$usedQuantity", 1] },
+              balance: {
+                $subtract: ["$totalPurchased", { $add: ["$usedQuantity", 1] }],
+              },
+            },
+          },
+        ],
+        { new: true, session }
+      );
+
+      if (!updatedToken)
+        throw new Error(
+          "No available tokens left. Please purchase one to continue."
+        );
+
+      const eightWeeks = 8 * 7 * 24 * 60 * 60 * 1000;
+      const expiresAt = new Date(Date.now() + eightWeeks);
+
+      const args = {
+        lastActivatedAt: new Date(),
+        expiresAt,
+      };
+
+      const updatedProperty = await this.model.findByIdAndUpdate(
+        validatedPropertyId,
+        args,
+        {
+          new: true,
+          runValidators: true,
+          session,
+        }
+      );
+
+      return updatedProperty;
+    });
+  };
+
+  public getProperty = async (_id: string, userId?: string, ip?: string) => {
+    this.validateObjectId(_id);
+
+    const propertyId = new mongoose.Types.ObjectId(_id);
+
+    const property = await Property.findOne({
+      _id: propertyId,
+    }).lean();
+
+    if (!property) return null;
+
+    return {
+      ...property,
+    };
+  };
+
+  public getOwnersProperties = async ({
+    userId,
+    page,
+    limit,
+    from,
+    to,
+    type,
+    status,
+  }: {
+    userId: string;
+    page: number;
+    limit: number;
+    from?: string; // or Date
+    to?: string; // or Date
+    type?: string;
+    status?: boolean;
+  }) => {
+    this.validateObjectId(userId);
+
+    const skip = (page - 1) * limit;
+
+    // Build filter dynamically
+    const filter: any = { userId };
+
+    if (from || to) {
+      filter.createdAt = {};
+      if (from) filter.createdAt.$gte = new Date(from);
+      if (to) filter.createdAt.$lte = new Date(to);
+    }
+
+    if (type) filter.type = type;
+    if (status !== undefined) filter.status = status;
+
+    const [properties, total] = await Promise.all([
+      this.model
+        .find(filter)
+        .select({
+          title: 1,
+          description: 1,
+          rentAmount: 1,
+          location: 1,
+          contact: 1,
+          images: { $slice: 1 },
+          status: 1,
+          type: 1,
+          createdAt: 1,
+        })
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 }),
+
+      this.model.countDocuments(filter),
+    ]);
+    return {
+      data: properties,
+      pagination: {
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        total,
+      },
+    };
+  };
+
+  public searchPropertiesWithFilters = async (
+    query: {
+      page?: number;
+      limit?: number;
+      location?: string;
+      type?: string;
+      maxRent?: number;
+      search?: string;
+      country?: string;
+      toilet?: "private" | "shared";
+      bathroom?: "private" | "shared";
+      kitchen?: "private" | "shared";
+      waterAvailable?: boolean;
+      electricity?: boolean;
+      parking?: boolean;
+      userId?: string;
+    },
+    ip?: string
+  ) => {
+    const {
+      page = 1,
+      limit = 10,
+      location,
+      type,
+      maxRent,
+      search,
+      country,
+      toilet,
+      bathroom,
+      kitchen,
+      waterAvailable,
+      electricity,
+      parking,
+      userId,
+    } = query;
+
+    const filters: any = { status: true };
+
+    if (search) filters.$text = { $search: search }; // requires text index
+    if (type) filters.type = type;
+    if (maxRent) filters.rentAmount = { $lte: maxRent };
+    if (toilet) filters["amenities.toilet"] = toilet;
+    if (bathroom) filters["amenities.bathroom"] = bathroom;
+    if (kitchen) filters["amenities.kitchen"] = kitchen;
+    if (waterAvailable !== undefined)
+      filters["amenities.waterAvailable"] = waterAvailable;
+    if (electricity !== undefined)
+      filters["amenities.electricity"] = electricity;
+    if (parking !== undefined) filters["amenities.parking"] = parking;
+    if (country) filters["location.country"] = country;
+
+    // Exclude reported properties
+    let reportedIds: string[] = [];
+    if (userId || ip) {
+      const reports = await PropertyReport.find(
+        {
+          ...(userId ? { userId } : {}),
+          ...(ip ? { ip } : {}),
+        },
+        { propertyId: 1 }
+      ).lean();
+
+      reportedIds = reports.map((r) => r.propertyId.toString());
+      if (reportedIds.length > 0) filters._id = { $nin: reportedIds };
+    }
+
+    // Fetch candidate properties (limit for Fuse.js)
+    let properties = await Property.find(filters)
+      .sort({ createdAt: -1 })
+      .limit(1000) // candidate pool for fuzzy search
+      .lean();
+
+    // Fuzzy city search
+    if (location) {
+      const fuse = new Fuse(properties, {
+        keys: ["location.city"],
+        threshold: 0.3, // typo tolerance
+      });
+
+      const fuseResults = fuse.search(location);
+      properties = fuseResults.map((r: any) => r.item);
+
+      // Fallback: if city not found, use country-wide results
+      if (properties.length === 0 && country) {
+        properties = await Property.find({ ...filters })
+          .sort({ createdAt: -1 })
+          .limit(1000)
+          .lean();
+      }
+    }
+
+    // Track viewed properties
+    const propertyIds = properties.map((p) => p._id.toString());
+    let viewedSet = new Set<string>();
+
+    if (propertyIds.length > 0) {
+      let views;
+      if (userId) {
+        views = await PropertyViewing.find(
+          { propertyId: { $in: propertyIds }, userId },
+          { propertyId: 1 }
+        ).lean();
+      } else if (ip) {
+        views = await PropertyViewing.find(
+          { propertyId: { $in: propertyIds }, ip },
+          { propertyId: 1 }
+        ).lean();
+      }
+
+      if (views) viewedSet = new Set(views.map((v) => v.propertyId.toString()));
+    }
+
+    // Add hasViewed flag
+    const updatedProperties = properties.map((prop) => ({
+      ...prop,
+      hasViewed: viewedSet.has(prop._id.toString()),
+    }));
+
+    // Pagination
+    const total = updatedProperties.length;
+    const paginated = updatedProperties.slice((page - 1) * limit, page * limit);
+
+    return {
+      data: paginated,
+      pagination: {
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        total,
+      },
+    };
+  };
+
+  public getNearByProperties = async (
+    lat?: number,
+    lon?: number,
+    userId?: string,
+    ip?: string
+  ) => {
+    const filters: any = {
+      status: true,
+      $and: [
+        { videos: { $ne: null } },
+        { videos: { $not: { $size: 0 } } },
+        { images: { $ne: null } },
+        { images: { $not: { $size: 0 } } },
+      ],
+    };
+
+    if (lat !== undefined && lon !== undefined) {
+      filters.location = {
+        $geoWithin: {
+          $centerSphere: [
+            [lon, lat], // [lng, lat]
+            100 / 6378.1, // radius in radians (50 km / Earth's radius in km)
+          ],
+        },
+      };
+    }
+
+    if (userId) filters.userId = { $ne: userId };
+
+    if (userId || ip) {
+      const reports = await PropertyReport.find(
+        {
+          ...(userId ? { userId } : {}),
+          ...(ip ? { ip } : {}),
+        },
+        { propertyId: 1 }
+      ).lean();
+
+      const reportedIds = reports.map((r) => r.propertyId.toString());
+      if (reportedIds.length > 0) {
+        filters._id = { $nin: reportedIds };
+      }
+    }
+
+    const properties = await Property.find(filters, {
+      _id: 1,
+      type: 1,
+      size: 1,
+      title: 1,
+      description: 1,
+      currency: 1,
+      paymentFrequency: 1,
+      rentAmount: 1,
+      videos: 1,
+      images: 1,
+      thumbnailUrl: 1,
+      userId: 1,
+      createdAt: 1,
+      averageRating: 1,
+    })
+      .sort({ createdAt: -1 })
+      .limit(15)
+      .lean();
+
+    const updatedProperties = properties.map((p) => ({
+      ...p,
+      thumbnailUrl: p.images && p.images.length > 0 ? p.images[0] : null,
+    }));
+
+    return updatedProperties;
+  };
+
+  public async searchPropertiesWithGeospatial({
+    lng,
+    lat,
+    maxDistanceInMeters = 5000,
+    searchQuery,
+    propertyType,
+    ip,
+    userId,
+  }: {
+    lng: number;
+    lat: number;
+    maxDistanceInMeters?: number;
+    searchQuery?: string;
+    propertyType?: string;
+    ip?: string;
+    userId?: string;
+  }) {
+    if (
+      typeof lng !== "number" ||
+      typeof lat !== "number" ||
+      isNaN(lng) ||
+      isNaN(lat)
+    ) {
+      throw new Error("Invalid longitude or latitude");
+    }
+
+    let reportedIds: string[] = [];
+
+    // Only fetch reported properties if userId or ip exists
+    if (userId || ip) {
+      const reports = await PropertyReport.find(
+        {
+          ...(userId ? { userId } : {}),
+          ...(ip ? { ip } : {}),
+        },
+        { propertyId: 1 }
+      ).lean();
+
+      reportedIds = reports.map((r) => r.propertyId.toString());
+    }
+
+    const pipeline: any[] = [
+      {
+        $geoNear: {
+          near: { type: "Point", coordinates: [lng, lat] },
+          distanceField: "dist.calculated",
+          maxDistance: maxDistanceInMeters,
+          spherical: true,
+        },
+      },
+    ];
+
+    const matchConditions: any[] = [];
+
+    // Exclude reported properties only if we have any
+    if (reportedIds.length > 0) {
+      matchConditions.push({
+        _id: { $nin: reportedIds.map((id) => new mongoose.Types.ObjectId(id)) },
+      });
+    }
+
+    // Add search query conditions if provided
+    if (searchQuery && searchQuery.trim() !== "") {
+      matchConditions.push({
+        $or: [
+          { title: { $regex: searchQuery, $options: "i" } },
+          { description: { $regex: searchQuery, $options: "i" } },
+        ],
+      });
+    }
+
+    // Add property type condition if provided
+    if (propertyType && propertyType.trim() !== "") {
+      matchConditions.push({
+        type: { $regex: `^${propertyType}$`, $options: "i" },
+      });
+    }
+
+    // Push $match only if we have at least one condition
+    if (matchConditions.length > 0) {
+      pipeline.push({
+        $match:
+          matchConditions.length === 1
+            ? matchConditions[0]
+            : { $and: matchConditions },
+      });
+    }
+
+    // Project fields
+    pipeline.push({
+      $project: {
+        _id: 1,
+        title: 1,
+        type: 1,
+        description: 1,
+        location: {
+          coordinates: 1,
+          street: "$location.street",
+          landmark: "$location.landmark",
+        },
+      },
+    });
+
+    const results = await this.model.aggregate(pipeline);
+    return results;
+  }
+
+  public getUniqueCities = async (country: string | null) => {
+    let pipeline = [];
+
+    if (country) {
+      pipeline.push({
+        $match: { "location.country": country },
+      });
+    }
+
+    pipeline.push({
+      $group: { _id: "$location.city" },
+    });
+
+    const cities = await this.model.aggregate(pipeline);
+
+    return cities.map((city) => city._id);
+  };
+
+  public getFavouriteProperties = async (
+    _ids: string[],
+    userId?: string,
+    ip?: string
+  ) => {
+    if (!_ids || !Array.isArray(_ids) || _ids.length === 0) {
+      return [];
+    }
+
+    let reportedIds: string[] = [];
+    if (userId || ip) {
+      const reports = await PropertyReport.find(
+        {
+          ...(userId ? { userId } : {}),
+          ...(ip ? { ip } : {}),
+        },
+        { propertyId: 1 }
+      ).lean();
+
+      reportedIds = reports.map((r) => r.propertyId.toString());
+    }
+
+    const matchConditions: any = {
+      _id: { $in: _ids.map((id) => new mongoose.Types.ObjectId(id)) },
+    };
+
+    if (reportedIds.length > 0) {
+      matchConditions._id.$nin = reportedIds.map(
+        (id) => new mongoose.Types.ObjectId(id)
+      );
+    }
+
+    const properties = await this.model.aggregate([
+      { $match: matchConditions },
+      {
+        $project: {
+          _id: 1,
+          image: { $arrayElemAt: ["$images", 0] },
+          title: 1,
+          city: "$location.city",
+        },
+      },
+    ]);
+
+    return properties;
+  };
+
+  public changeStatusCronOperation = async () => {
+    await this.model.updateMany(
+      { expiresAt: { $lte: new Date() } },
+      { $set: { status: false } }
+    );
+  };
+}

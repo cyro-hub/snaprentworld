@@ -1,0 +1,12 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "snaprent-cache-workder",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-10-11",
+	"observability": {
+		"enabled": true
+	},
+	"vars": {
+		"RENDER_API_URL": "https://real-estate-android-ios-project.onrender.com/api/v1/properties/search"
+	}
+}

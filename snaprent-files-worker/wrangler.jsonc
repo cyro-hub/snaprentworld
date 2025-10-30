@@ -1,0 +1,20 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "snaprent-files-worker",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-10-11",
+	"observability": {
+		"enabled": true
+	},
+	"r2_buckets": [
+		{
+			"binding": "MY_BUCKET",
+			"bucket_name": "snaprent"
+		}
+	],
+	"vars": {
+		"BACKEND_URL": "https://real-estate-android-ios-project.onrender.com/api/v1",
+		"ACCOUNT_ID": "76bf7f7968164dcb8b1ba1ffacf91360",
+		"R2_BUCKET_NAME_VAR": "snaprent"
+	}
+}

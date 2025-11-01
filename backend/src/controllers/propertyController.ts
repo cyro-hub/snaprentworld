@@ -2,7 +2,6 @@ import { injectable } from "tsyringe";
 import { NextFunction, Request, Response } from "express-serve-static-core";
 import { PropertyServices } from "../services/property/propertyService";
 import ResponseManager from "../managers/responseManager";
-import { parseBoolean } from "../services/utilityService";
 import { PropertyViewingServices } from "../services/property/propertyViewingService";
 import { PropertyRatingServices } from "../services/property/propertyRatingService";
 import { PropertyReportServices } from "../services/property/propertyReportingService";
@@ -81,14 +80,11 @@ export default class PropertyController {
 
       const userId = (req.user as any)?._id;
 
-      // Parse boolean status
-      const parsedStatus = status ? parseBoolean(status as string) : undefined;
+      const parsedStatus = status ? (status as string) : undefined;
 
-      // Parse from/to dates
       const parsedFrom = from ? from : undefined;
       const parsedTo = to ? to : undefined;
 
-      // Build query object
       const query: any = {
         userId,
         page: Number(page) || 1,

@@ -1,8 +1,5 @@
 import { injectable } from "tsyringe";
 import mongoose, { Model, Types } from "mongoose";
-import CustomError, { ValidationErrorDetails } from "../models/utils/error";
-import { plainToInstance } from "class-transformer";
-import { validate } from "class-validator";
 
 @injectable()
 export class Services<T> {
@@ -26,9 +23,7 @@ export class Services<T> {
     const doc = await this.model.findOne(args);
 
     if (!doc) {
-      throw new CustomError(`${this.getModelName()} not found.`, {
-        statusCode: 404,
-      });
+      throw new Error(`${this.getModelName()} not found.`);
     }
 
     return doc;
@@ -38,28 +33,6 @@ export class Services<T> {
     const docs = await this.model.find(args);
 
     return docs;
-  };
-
-  validateInput = async <U extends object>(dtoClass: new () => U, args: U) => {
-    const createDto = plainToInstance(dtoClass, args);
-
-    const errors = await validate(createDto);
-
-    if (errors.length > 0) {
-      const validationErrors: ValidationErrorDetails[] = errors.map(
-        (error) => ({
-          field: error.property,
-          messages: Object.values(error.constraints || {}),
-        })
-      );
-
-      throw new CustomError("Validation failed.", {
-        statusCode: 400,
-        validationError: validationErrors,
-      });
-    }
-
-    return;
   };
 
   maskName(fullName: string): string {
@@ -78,9 +51,7 @@ export class Services<T> {
 
   protected validateObjectId = (id: string) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      throw new CustomError(`Invalid ID.`, {
-        statusCode: 400,
-      });
+      throw new Error(`Invalid ID.`);
     }
 
     return new Types.ObjectId(id);

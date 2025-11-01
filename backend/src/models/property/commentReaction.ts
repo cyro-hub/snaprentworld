@@ -14,17 +14,22 @@ const CommentReactionSchema: Schema<CommentReactionDocument> = new Schema(
     userId: {
       type: Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: [true, "User ID is required"],
     },
     commentId: {
       type: Schema.Types.ObjectId,
       ref: "Comment",
-      required: true,
+      required: [true, "Comment ID is required"],
     },
     reactionType: {
       type: String,
-      enum: Object.values(ReactionTypes),
-      required: true,
+      enum: {
+        values: Object.values(ReactionTypes),
+        message:
+          "Reaction type must be one of: " +
+          Object.values(ReactionTypes).join(", "),
+      },
+      required: [true, "Reaction type is required"],
     },
   },
   {
@@ -32,10 +37,11 @@ const CommentReactionSchema: Schema<CommentReactionDocument> = new Schema(
   }
 );
 
+// Ensure a user can react only once per comment
 CommentReactionSchema.index({ userId: 1, commentId: 1 }, { unique: true });
 
 export const CommentReaction: Model<CommentReactionDocument> =
   mongoose.model<CommentReactionDocument>(
-    "Comment_reaction",
+    "CommentReaction",
     CommentReactionSchema
   );

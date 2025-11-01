@@ -3,9 +3,9 @@ import { Services } from "../services";
 import {
   PropertyViewing,
   PropertyViewingDocument,
-} from "../../models/propertyModels/propertyViewing";
+} from "../../models/property/propertyViewing";
 import { Types } from "mongoose";
-import { Property } from "../../models/propertyModels/property";
+import { Property } from "../../models/property/property";
 
 @injectable()
 export class PropertyViewingServices extends Services<PropertyViewingDocument> {
@@ -18,9 +18,7 @@ export class PropertyViewingServices extends Services<PropertyViewingDocument> {
     userId?: string,
     ip?: string
   ) => {
-
     const propertyId = this.validateObjectId(_id);
-
 
     const property = await Property.findById(propertyId, { _id: 1 });
 

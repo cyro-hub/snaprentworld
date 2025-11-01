@@ -1,10 +1,10 @@
 import { injectable } from "tsyringe";
 import { Services } from "../services";
-import { Property } from "../../models/propertyModels/property";
+import { Property } from "../../models/property/property";
 import {
   PropertyReport,
   PropertyReportDocument,
-} from "../../models/propertyModels/propertyReport";
+} from "../../models/property/propertyReport";
 
 @injectable()
 export class PropertyReportServices extends Services<PropertyReportDocument> {

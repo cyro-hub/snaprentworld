@@ -5,7 +5,6 @@ import AuthRouter from "./authRouter";
 import RateLimiterService from "../managers/rateLimitingManager";
 import UserRouter from "./userRouter";
 import AuthController from "../controllers/authController";
-import ExchangeRateRouter from "./utilityRouter";
 import ReelsRouter from "./propertyReelsRouter";
 import TokenRouter from "./tokenRouter";
 
@@ -20,8 +19,7 @@ export default class AppRouter {
     private tokenRouter: TokenRouter,
     private rateLimiter: RateLimiterService,
     private userRouter: UserRouter,
-    private authController: AuthController,
-    private exchangeRateRouter: ExchangeRateRouter
+    private authController: AuthController
   ) {
     this.appRouter = Router();
     this.initializeRoutes();
@@ -45,12 +43,6 @@ export default class AppRouter {
       this.rateLimiter.loginLimiter,
       this.authController.authenticate,
       this.userRouter.userRouter
-    );
-
-    this.appRouter.use(
-      "/utils",
-      this.rateLimiter.searchLimiter,
-      this.exchangeRateRouter.exchangeRateRouter
     );
 
     this.appRouter.use(

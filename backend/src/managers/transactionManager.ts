@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 import { injectable } from "tsyringe";
-import CustomError from "../models/utils/error";
 
 @injectable()
 export default class TransactionManager {
@@ -11,7 +10,7 @@ export default class TransactionManager {
       this.session = await mongoose.startSession();
       await this.session.startTransaction();
     } catch (error) {
-      throw new CustomError("Error starting transaction.", { statusCode: 500 });
+      throw new Error("Error starting transaction.");
     }
   }
 
@@ -21,9 +20,7 @@ export default class TransactionManager {
         await this.session.abortTransaction();
         this.session = null;
       } catch (error) {
-        throw new CustomError("Error aborting transaction.", {
-          statusCode: 500,
-        });
+        throw new Error("Error aborting transaction.");
       }
     }
   }
@@ -34,9 +31,7 @@ export default class TransactionManager {
         await this.session.commitTransaction();
         this.session = null;
       } catch (error) {
-        throw new CustomError("Error committing transaction.", {
-          statusCode: 500,
-        });
+        throw new Error("Error committing transaction.");
       }
     }
   }

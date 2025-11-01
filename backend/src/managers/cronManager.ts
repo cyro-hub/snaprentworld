@@ -1,14 +1,10 @@
 import { injectable } from "tsyringe";
 import cron from "node-cron";
 import { PropertyServices } from "../services/property/propertyService";
-import ExchangeRateService from "../services/exchangeRateService";
 
 @injectable()
 export default class CronManager {
-  constructor(
-    private exchangeRate: ExchangeRateService,
-    private propertyService: PropertyServices
-  ) {
+  constructor(private propertyService: PropertyServices) {
     this.init();
   }
 
@@ -18,9 +14,7 @@ export default class CronManager {
     });
 
     //schedule to run every 2days in the noon
-    cron.schedule("0 12 */2 * *", async () => {
-      await this.exchangeRate.updateRates();
-    });
+    cron.schedule("0 12 */2 * *", async () => {});
 
     // Example: run every hour
     cron.schedule("0 * * * *", async () => {

@@ -5,13 +5,13 @@ import {
   Comment,
   PopulatedComment,
   ClientComment,
-} from "../../models/propertyModels/propertyComment";
+} from "../../models/property/propertyComment";
 import TransactionManager from "../../managers/transactionManager";
-import { Property } from "../../models/propertyModels/property";
+import { Property } from "../../models/property/property";
 import { Types } from "mongoose";
 import { ReactionType, ReactionTypes } from "../../types/reactionType";
-import { CommentReaction } from "../../models/propertyModels/commentReaction";
-import { PropertyReaction } from "../../models/propertyModels/propertyReaction";
+import { CommentReaction } from "../../models/property/commentReaction";
+import { PropertyReaction } from "../../models/property/propertyReaction";
 import { TokenServices } from "../tokenService";
 
 @injectable()
@@ -216,7 +216,7 @@ export class PropertyReelsServices extends PropertyServices {
         );
       }
 
-      return populatedComment as PopulatedComment;
+      return populatedComment as any;
     });
   };
 

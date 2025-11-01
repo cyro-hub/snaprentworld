@@ -20,7 +20,7 @@ export default class UserController {
 
       return this.responseManager
         .success("user fetched successfully", user)
-        .send(res, 200);
+        .send(res, 200); // Build query object
     }
   );
 

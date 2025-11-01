@@ -3,9 +3,9 @@ import { Services } from "../services";
 import {
   PropertyRating,
   PropertyRatingDocument,
-} from "../../models/propertyModels/propertyRating";
+} from "../../models/property/propertyRating";
 import { PipelineStage } from "mongoose";
-import { Property } from "../../models/propertyModels/property";
+import { Property } from "../../models/property/property";
 
 @injectable()
 export class PropertyRatingServices extends Services<PropertyRatingDocument> {

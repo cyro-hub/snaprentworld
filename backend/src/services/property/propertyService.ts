@@ -1,15 +1,11 @@
 import { injectable } from "tsyringe";
 import { Services } from "../services";
-import {
-  Property,
-  PropertyDocument,
-} from "../../models/propertyModels/property";
-import { CreatePropertyDto } from "../../dtos/property";
+import { Property, PropertyDocument } from "../../models/property/property";
 import { User } from "../../models/user";
 import mongoose, { Types } from "mongoose";
 import TransactionManager from "../../managers/transactionManager";
-import { PropertyViewing } from "../../models/propertyModels/propertyViewing";
-import { PropertyReport } from "../../models/propertyModels/propertyReport";
+import { PropertyViewing } from "../../models/property/propertyViewing";
+import { PropertyReport } from "../../models/property/propertyReport";
 import { TokenServices } from "../tokenService";
 import { Token } from "../../models/token";
 import Place from "../../models/places";
@@ -25,12 +21,10 @@ export class PropertyServices extends Services<PropertyDocument> {
   }
 
   public createProperty = async (
-    args: CreatePropertyDto,
+    args: Partial<PropertyDocument>,
     userId: string
   ): Promise<PropertyDocument> => {
     return this.transactionManager.withTransaction(async () => {
-      await this.validateInput(CreatePropertyDto, args);
-
       const session = this.transactionManager.session;
 
       const user = await User.findById(userId).session(session);
@@ -59,6 +53,10 @@ export class PropertyServices extends Services<PropertyDocument> {
           "No available tokens left. Please purchase one to continue."
         );
 
+      const tempProperty = new this.model(args);
+      const validationError = tempProperty.validateSync();
+      if (validationError) throw validationError;
+
       const [createdProperty] = await this.model.create([args], { session });
       const propertyId = createdProperty._id;
 
@@ -82,7 +80,7 @@ export class PropertyServices extends Services<PropertyDocument> {
               createdAt: new Date(),
               updatedAt: new Date(),
             }
-          : { country, city };
+          : { country, city, createdAt: new Date(), updatedAt: new Date() };
 
         await Place.create([placeData], { session });
       }
@@ -106,9 +104,17 @@ export class PropertyServices extends Services<PropertyDocument> {
 
     const imageUrls: string[] = [];
     const videoUrls: string[] = [];
+
     for (const f of files) {
-      if (f.type === "images") imageUrls.push(f.url);
-      else if (f.type === "videos") videoUrls.push(f.url);
+      if (f.type === "images") {
+        if (!/^https?:\/\/.+\.(jpg|jpeg|png|webp)$/i.test(f.url))
+          throw new Error(`Invalid image URL: ${f.url}`);
+        imageUrls.push(f.url);
+      } else if (f.type === "videos") {
+        if (!/^https?:\/\/.+\.(mp4|mov|avi)$/i.test(f.url))
+          throw new Error(`Invalid video URL: ${f.url}`);
+        videoUrls.push(f.url);
+      }
     }
 
     property.images ??= [];
@@ -123,7 +129,10 @@ export class PropertyServices extends Services<PropertyDocument> {
     if (newImages.length > 0) property.images.push(...newImages);
     if (newVideos.length > 0) property.videos.push(...newVideos);
 
-    property.status = true;
+    // Set status to 'available' if not already
+    if (!property.status || property.status === "pending") {
+      property.status = "available";
+    }
 
     if (newImages.length > 0 || newVideos.length > 0) {
       await property.save();
@@ -134,7 +143,7 @@ export class PropertyServices extends Services<PropertyDocument> {
 
   public updateProperty = async (
     _id: string,
-    args: CreatePropertyDto
+    args: Partial<PropertyDocument>
   ): Promise<PropertyDocument | null> => {
     this.validateObjectId(_id);
 
@@ -286,8 +295,9 @@ export class PropertyServices extends Services<PropertyDocument> {
     query: {
       page?: number;
       limit?: number;
-      location?: string;
-      type?: string;
+      city?: string;
+      typeId?: string[];
+      subTypeId?: string[];
       maxRent?: number;
       search?: string;
       country?: string;
@@ -304,8 +314,9 @@ export class PropertyServices extends Services<PropertyDocument> {
     const {
       page = 1,
       limit = 10,
-      location,
-      type,
+      city,
+      typeId,
+      subTypeId,
       maxRent,
       search,
       country,
@@ -318,11 +329,22 @@ export class PropertyServices extends Services<PropertyDocument> {
       userId,
     } = query;
 
-    const filters: any = { status: true };
+    const filters: any = { status: "available" };
 
-    if (search) filters.$text = { $search: search }; // requires text index
-    if (type) filters.type = type;
-    if (maxRent) filters.rentAmount = { $lte: maxRent };
+    if (search) filters.$text = { $search: search };
+
+    if (typeId && typeId.length > 0) {
+      const typeIds = typeId.map((id) => new mongoose.Types.ObjectId(id));
+      filters.type = { $in: typeIds };
+    }
+
+    if (subTypeId && subTypeId.length > 0) {
+      const subTypeIds = subTypeId.map((id) => new mongoose.Types.ObjectId(id));
+      filters.subTypeId = { $in: subTypeIds };
+    }
+
+    if (maxRent) filters.rentAmount = { $lte: Number(maxRent) };
+
     if (toilet) filters["amenities.toilet"] = toilet;
     if (bathroom) filters["amenities.bathroom"] = bathroom;
     if (kitchen) filters["amenities.kitchen"] = kitchen;
@@ -331,9 +353,10 @@ export class PropertyServices extends Services<PropertyDocument> {
     if (electricity !== undefined)
       filters["amenities.electricity"] = electricity;
     if (parking !== undefined) filters["amenities.parking"] = parking;
-    if (country) filters["location.country"] = country;
 
-    // Exclude reported properties
+    if (country) filters["location.country"] = country;
+    if (city) filters["location.city"] = city;
+
     let reportedIds: string[] = [];
     if (userId || ip) {
       const reports = await PropertyReport.find(
@@ -348,59 +371,44 @@ export class PropertyServices extends Services<PropertyDocument> {
       if (reportedIds.length > 0) filters._id = { $nin: reportedIds };
     }
 
-    // Fetch candidate properties (limit for Fuse.js)
     let properties = await Property.find(filters)
       .sort({ createdAt: -1 })
-      .limit(1000) // candidate pool for fuzzy search
+      .limit(1000)
+      .populate("type", "name")
+      .populate("subType", "name")
       .lean();
 
-    // Fuzzy city search
-    if (location) {
+    if (city && properties.length > 0) {
       const fuse = new Fuse(properties, {
-        keys: ["location.city"],
-        threshold: 0.3, // typo tolerance
+        keys: ["location.city", "location.country", "title", "description"],
+        threshold: 0.3,
       });
 
-      const fuseResults = fuse.search(location);
-      properties = fuseResults.map((r: any) => r.item);
-
-      // Fallback: if city not found, use country-wide results
-      if (properties.length === 0 && country) {
-        properties = await Property.find({ ...filters })
-          .sort({ createdAt: -1 })
-          .limit(1000)
-          .lean();
+      const fuseResults = fuse.search(city);
+      if (fuseResults.length > 0) {
+        properties = fuseResults.map((r) => r.item);
       }
     }
 
-    // Track viewed properties
     const propertyIds = properties.map((p) => p._id.toString());
     let viewedSet = new Set<string>();
 
     if (propertyIds.length > 0) {
-      let views;
-      if (userId) {
-        views = await PropertyViewing.find(
-          { propertyId: { $in: propertyIds }, userId },
-          { propertyId: 1 }
-        ).lean();
-      } else if (ip) {
-        views = await PropertyViewing.find(
-          { propertyId: { $in: propertyIds }, ip },
-          { propertyId: 1 }
-        ).lean();
-      }
+      const viewQuery: any = { propertyId: { $in: propertyIds } };
+      if (userId) viewQuery.userId = userId;
+      else if (ip) viewQuery.ip = ip;
 
-      if (views) viewedSet = new Set(views.map((v) => v.propertyId.toString()));
+      const views = await PropertyViewing.find(viewQuery, {
+        propertyId: 1,
+      }).lean();
+      viewedSet = new Set(views.map((v) => v.propertyId.toString()));
     }
 
-    // Add hasViewed flag
     const updatedProperties = properties.map((prop) => ({
       ...prop,
       hasViewed: viewedSet.has(prop._id.toString()),
     }));
 
-    // Pagination
     const total = updatedProperties.length;
     const paginated = updatedProperties.slice((page - 1) * limit, page * limit);
 

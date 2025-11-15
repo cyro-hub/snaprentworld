@@ -1,209 +1,267 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:snaprent/core/models/home_state/property.dart';
-import 'package:snaprent/core/routes_config/go_router.dart';
-import 'package:shimmer/shimmer.dart';
-import 'package:snaprent/l10n/app_localizations.dart';
-import 'package:snaprent/screens/tab_screens/home_widget/home_nearby_view_widget.dart';
+import 'package:snaprent/core/constant.dart';
+import 'package:snaprent/core/models/property/property.dart';
 
-class NearbySection extends ConsumerWidget {
-  final List<Property> stories;
-  final bool isLoading;
+class NearbyPropertiesWidget extends StatefulWidget {
+  final List<Property> properties;
 
-  const NearbySection({
-    super.key,
-    required this.stories,
-    this.isLoading = true,
-  });
+  const NearbyPropertiesWidget({super.key, required this.properties});
 
-  bool _isNew(DateTime? createdAt) {
-    if (createdAt == null) {
-      return false;
-    }
-    final difference = DateTime.now().difference(createdAt);
-    return difference.inMinutes < 60;
+  @override
+  State<NearbyPropertiesWidget> createState() => _NearbyPropertiesWidgetState();
+}
+
+class _NearbyPropertiesWidgetState extends State<NearbyPropertiesWidget> {
+  final PageController _pageController = PageController(viewportFraction: 1.0);
+  Timer? _autoScrollTimer;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAutoScroll();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final router = ref.watch(goRouterProvider);
+  void dispose() {
+    _autoScrollTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
 
-    final l10n = AppLocalizations.of(context)!;
+  void _startAutoScroll() {
+    _autoScrollTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (_pageController.hasClients && widget.properties.isNotEmpty) {
+        int nextPage = _currentPage + 1;
 
-    if (stories.isEmpty && !isLoading) {
-      return const SizedBox.shrink();
-    }
+        if (nextPage >= widget.properties.length) {
+          nextPage = 0;
+        }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 8),
-          Text(
-            l10n.nearBy,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.indigo,
+        _pageController.animateToPage(
+          nextPage,
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeInOut,
+        );
+
+        setState(() => _currentPage = nextPage);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.properties.isEmpty) {
+      return SizedBox(
+        height: 240, // Match your PageView height
+        width: double.infinity,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black12,
+                blurRadius: 6,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.home_outlined,
+                  size: 48,
+                  color: Colors.indigo.shade400,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  "No nearby properties available",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black54,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  "Check back later or try adjusting your location",
+                  style: TextStyle(fontSize: 13, color: Colors.black45),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 180,
-            child: isLoading
-                ? Shimmer.fromColors(
-                    baseColor: Colors.grey[300]!,
-                    highlightColor: Colors.grey[100]!,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: 5,
-                      itemBuilder: (context, index) {
-                        return Container(
-                          width: 100,
-                          margin: const EdgeInsets.only(right: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        );
-                      },
-                    ),
-                  )
-                : ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: stories.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index == stories.length) {
-                        // "See All" button
-                        return InkWell(
-                          onTap: () {
-                            router.push("/reels");
-                          },
-                          child: Container(
-                            width: 100,
-                            margin: const EdgeInsets.only(right: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.grey[200],
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.transparent,
-                                width: 1,
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                l10n.more,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  shadows: [
-                                    Shadow(
-                                      color: Colors.black45,
-                                      blurRadius: 4.0,
-                                      offset: Offset(1.0, 1.0),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }
+        ),
+      );
+    }
 
-                      final property = stories[index];
-                      final thumbnailUrl =
-                          property.thumbnailUrl ??
-                          'https://via.placeholder.com/150';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
 
-                      final isNew = _isNew(property.createdAt);
+        SizedBox(
+          height: 240,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: widget.properties.length,
+            onPageChanged: (index) {
+              setState(() => _currentPage = index);
+            },
+            itemBuilder: (context, index) {
+              return AnimatedBuilder(
+                animation: _pageController,
+                builder: (context, child) {
+                  double scale = 1.0;
+                  double opacity = 1.0;
 
-                      return GestureDetector(
-                        onTap: () {
-                          showStoryViewerDrawer(context, ref, index);
-                        },
-                        child: SizedBox(
-                          width: 100,
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey[200],
-                                        image: DecorationImage(
-                                          image: NetworkImage(thumbnailUrl),
-                                          fit: BoxFit.cover,
-                                          colorFilter: ColorFilter.mode(
-                                            Colors.black.withOpacity(0.3),
-                                            BlendMode.darken,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                  if (_pageController.position.haveDimensions) {
+                    double diff = (_pageController.page ?? 0) - index;
+                    scale = (1 - (diff.abs() * 0.15)).clamp(0.85, 1.0);
+                    opacity = (1 - (diff.abs() * 0.3)).clamp(0.5, 1.0);
+                  }
 
-                                  Positioned(
-                                    bottom: 8,
-                                    left: 8,
-                                    right: 8,
-                                    child: Text(
-                                      property.title,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13,
-                                        shadows: [
-                                          Shadow(
-                                            color: Colors.black,
-                                            blurRadius: 2,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                  return Transform.scale(
+                    scale: scale,
+                    child: Opacity(opacity: opacity, child: child),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: _buildOverlayCard(widget.properties[index]),
+                ),
+              );
+            },
+          ),
+        ),
 
-                                  if (isNew)
-                                    Positioned(
-                                      top: 5,
-                                      right: 5,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.green.shade600,
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          l10n.new_label,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+        const SizedBox(height: 10),
+
+        _buildDotsIndicator(),
+      ],
+    );
+  }
+
+  Widget _buildOverlayCard(Property property) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: Colors.grey.shade200,
+        image: DecorationImage(
+          image: NetworkImage(property.images[0]),
+          fit: BoxFit.cover,
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.0),
+                    Colors.black.withOpacity(0.7),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 14,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  property.title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    height: 1.2,
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+
+                const SizedBox(height: 6),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    property.subType ?? "",
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "${property.currency} ${property.amount}",
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                    ),
+
+                    Text(
+                      formatDistance(property.distance),
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.85),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildDotsIndicator() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(widget.properties.length, (index) {
+        bool isActive = index == _currentPage;
+
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          height: 8,
+          width: isActive ? 22 : 8,
+          decoration: BoxDecoration(
+            color: isActive ? Colors.black87 : Colors.grey.shade400,
+            borderRadius: BorderRadius.circular(20),
+          ),
+        );
+      }),
     );
   }
 }

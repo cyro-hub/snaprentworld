@@ -42,6 +42,6 @@ PropertyReportSchema.index({ propertyId: 1 });
 export const PropertyReport: Model<PropertyReportDocument> =
   mongoose.models.PropertyReport ||
   mongoose.model<PropertyReportDocument>(
-    "PropertyReport",
+    "Property_report",
     PropertyReportSchema
   );

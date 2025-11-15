@@ -44,6 +44,6 @@ PropertyRatingSchema.index({ stars: 1 });
 export const PropertyRating: Model<PropertyRatingDocument> =
   mongoose.models.PropertyRating ||
   mongoose.model<PropertyRatingDocument>(
-    "PropertyRating",
+    "Property_rating",
     PropertyRatingSchema
   );

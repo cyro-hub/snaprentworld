@@ -23,8 +23,8 @@ export default class Jwt {
   private accessSecret: string;
   private refreshSecret: string;
 
-  accessTokenExpiry = "15m";
-  refreshTokenExpiry = "86400m";
+  accessTokenExpiry = "1h";
+  refreshTokenExpiry = "7d";
 
   constructor() {
     if (!process.env.JWT_ACCESS_SECRET || !process.env.JWT_REFRESH_SECRET) {

@@ -5,7 +5,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:snaprent/core/mock_data.dart';
 import 'package:snaprent/core/models/explore_state/explore_state.dart';
 import 'package:snaprent/core/models/explore_state/property.dart';
-import 'package:snaprent/core/models/home_state/property.dart' as home;
+import 'package:snaprent/core/models/property/property.dart' as home;
 import 'package:snaprent/core/providers/location_provider.dart';
 import 'package:snaprent/core/providers/snackbar_provider.dart';
 import 'package:snaprent/core/services/api_service.dart';

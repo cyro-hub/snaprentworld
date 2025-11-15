@@ -27,12 +27,12 @@ export class PropertyServices extends Services<PropertyDocument> {
     return this.transactionManager.withTransaction(async () => {
       const session = this.transactionManager.session;
 
-      const user = await User.findById(userId).session(session);
+      const user = await User.findById(userId ?? args.userId).session(session);
       if (!user) throw new Error("User not found");
 
       const updatedToken = await Token.findOneAndUpdate(
         {
-          userId: new Types.ObjectId(userId),
+          userId: new Types.ObjectId(userId ?? args.userId),
           balance: { $gt: 0 },
         },
         [
@@ -296,17 +296,37 @@ export class PropertyServices extends Services<PropertyDocument> {
       page?: number;
       limit?: number;
       city?: string;
+      country?: string;
+      search?: string;
       typeId?: string[];
       subTypeId?: string[];
+      category?: string; // "rent" or "sale"
+      minRent?: number;
       maxRent?: number;
-      search?: string;
-      country?: string;
-      toilet?: "private" | "shared";
-      bathroom?: "private" | "shared";
-      kitchen?: "private" | "shared";
+      currency?: string;
+      paymentFrequency?: string; // daily, weekly, monthly, yearly
+      negotiable?: boolean;
+      bedrooms?: number;
+      bathrooms?: number;
+      livingRooms?: number;
+      balconies?: number;
+      floorLevel?: number;
+      yearBuilt?: number;
       waterAvailable?: boolean;
       electricity?: boolean;
       parking?: boolean;
+      furnished?: boolean;
+      internet?: boolean;
+      airConditioning?: boolean;
+      balcony?: boolean;
+      ceilingFan?: boolean;
+      tiledFloor?: boolean;
+      meterType?: string;
+      postedAfter?: string;
+      sortBy?: string;
+      toilet?: "private" | "shared";
+      bathroomType?: "private" | "shared";
+      kitchen?: "private" | "shared";
       userId?: string;
     },
     ip?: string
@@ -315,23 +335,57 @@ export class PropertyServices extends Services<PropertyDocument> {
       page = 1,
       limit = 10,
       city,
+      country,
+      search,
       typeId,
       subTypeId,
+      category,
+      minRent,
       maxRent,
-      search,
-      country,
-      toilet,
-      bathroom,
-      kitchen,
+      currency,
+      paymentFrequency,
+      negotiable,
+      bedrooms,
+      bathrooms,
+      livingRooms,
+      balconies,
+      floorLevel,
+      yearBuilt,
       waterAvailable,
       electricity,
       parking,
+      furnished,
+      internet,
+      airConditioning,
+      balcony,
+      ceilingFan,
+      tiledFloor,
+      meterType,
+      postedAfter,
+      sortBy,
+      toilet,
+      bathroomType,
+      kitchen,
       userId,
     } = query;
 
     const filters: any = { status: "available" };
 
     if (search) filters.$text = { $search: search };
+
+    if (category) filters.category = category;
+
+    if (minRent && maxRent) {
+      filters.rentAmount = { $gte: Number(minRent), $lte: Number(maxRent) };
+    } else if (minRent) {
+      filters.rentAmount = { $gte: Number(minRent) };
+    } else if (maxRent) {
+      filters.rentAmount = { $lte: Number(maxRent) };
+    }
+
+    if (currency) filters.currency = currency;
+    if (paymentFrequency) filters.paymentFrequency = paymentFrequency;
+    if (negotiable !== undefined) filters.negotiable = negotiable;
 
     if (typeId && typeId.length > 0) {
       const typeIds = typeId.map((id) => new mongoose.Types.ObjectId(id));
@@ -343,19 +397,41 @@ export class PropertyServices extends Services<PropertyDocument> {
       filters.subTypeId = { $in: subTypeIds };
     }
 
-    if (maxRent) filters.rentAmount = { $lte: Number(maxRent) };
+    if (bedrooms) filters.bedrooms = bedrooms;
+    if (bathrooms) filters.bathrooms = bathrooms;
+    if (livingRooms) filters.livingRooms = livingRooms;
+    if (balconies) filters.balconies = balconies;
+    if (floorLevel) filters.floorLevel = floorLevel;
+    if (yearBuilt) filters.yearBuilt = yearBuilt;
 
-    if (toilet) filters["amenities.toilet"] = toilet;
-    if (bathroom) filters["amenities.bathroom"] = bathroom;
-    if (kitchen) filters["amenities.kitchen"] = kitchen;
-    if (waterAvailable !== undefined)
-      filters["amenities.waterAvailable"] = waterAvailable;
-    if (electricity !== undefined)
-      filters["amenities.electricity"] = electricity;
-    if (parking !== undefined) filters["amenities.parking"] = parking;
+    const amenities = {
+      waterAvailable,
+      electricity,
+      parking,
+      furnished,
+      internet,
+      airConditioning,
+      balcony,
+      ceilingFan,
+      tiledFloor,
+      meterType,
+      toilet,
+      bathroom: bathroomType,
+      kitchen,
+    };
+
+    for (const [key, value] of Object.entries(amenities)) {
+      if (value !== undefined && value !== null && value !== "") {
+        filters[`amenities.${key}`] = value;
+      }
+    }
 
     if (country) filters["location.country"] = country;
     if (city) filters["location.city"] = city;
+
+    if (postedAfter) {
+      filters.createdAt = { $gte: new Date(postedAfter) };
+    }
 
     let reportedIds: string[] = [];
     if (userId || ip) {
@@ -371,12 +447,85 @@ export class PropertyServices extends Services<PropertyDocument> {
       if (reportedIds.length > 0) filters._id = { $nin: reportedIds };
     }
 
-    let properties = await Property.find(filters)
-      .sort({ createdAt: -1 })
-      .limit(1000)
-      .populate("type", "name")
-      .populate("subType", "name")
-      .lean();
+    let sort: Record<string, 1 | -1> = { createdAt: -1 };
+    switch (sortBy) {
+      case "oldest":
+        sort = { createdAt: 1 };
+        break;
+      case "price_asc":
+        sort = { rentAmount: 1 };
+        break;
+      case "price_desc":
+        sort = { rentAmount: -1 };
+        break;
+      default:
+        sort = { createdAt: -1 };
+    }
+
+    let properties = await Property.aggregate([
+      { $match: filters },
+
+      { $sort: sort },
+      { $limit: limit },
+
+      {
+        $lookup: {
+          from: "property_types",
+          localField: "typeId",
+          foreignField: "_id",
+          as: "typeInfo",
+        },
+      },
+      {
+        $unwind: {
+          path: "$typeInfo",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $addFields: {
+          type: {
+            $ifNull: ["$typeInfo.name", "N/A"],
+          },
+          subType: {
+            $let: {
+              vars: {
+                matchedSub: {
+                  $first: {
+                    $filter: {
+                      input: "$typeInfo.subtypes",
+                      as: "sub",
+                      cond: {
+                        $eq: ["$$sub._id", "$subTypeId"],
+                      },
+                    },
+                  },
+                },
+              },
+              in: {
+                $ifNull: ["$$matchedSub.name", "N/A"],
+              },
+            },
+          },
+        },
+      },
+      {
+        $project: {
+          title: 1,
+          description: 1,
+          amount: 1,
+          currency: 1,
+          paymentFrequency: 1,
+          location: 1,
+          images: 1,
+          createdAt: 1,
+          type: 1,
+          subType: 1,
+          size: 1,
+          averageRating: 1,
+        },
+      },
+    ]);
 
     if (city && properties.length > 0) {
       const fuse = new Fuse(properties, {
@@ -401,6 +550,7 @@ export class PropertyServices extends Services<PropertyDocument> {
       const views = await PropertyViewing.find(viewQuery, {
         propertyId: 1,
       }).lean();
+
       viewedSet = new Set(views.map((v) => v.propertyId.toString()));
     }
 
@@ -429,28 +579,32 @@ export class PropertyServices extends Services<PropertyDocument> {
     userId?: string,
     ip?: string
   ) => {
-    const filters: any = {
-      status: true,
-      $and: [
-        { videos: { $ne: null } },
-        { videos: { $not: { $size: 0 } } },
-        { images: { $ne: null } },
-        { images: { $not: { $size: 0 } } },
-      ],
-    };
+    const pipeline: any[] = [];
 
     if (lat !== undefined && lon !== undefined) {
-      filters.location = {
-        $geoWithin: {
-          $centerSphere: [
-            [lon, lat], // [lng, lat]
-            100 / 6378.1, // radius in radians (50 km / Earth's radius in km)
-          ],
+      pipeline.push({
+        $geoNear: {
+          near: { type: "Point", coordinates: [lon, lat] },
+          distanceField: "distance",
+          maxDistance: 100 * 1000,
+          spherical: true,
         },
-      };
+      });
     }
 
-    if (userId) filters.userId = { $ne: userId };
+    pipeline.push({
+      $match: {
+        status: "available",
+        videos: { $exists: true, $ne: [], $not: { $size: 0 } },
+        images: { $exists: true, $ne: [], $not: { $size: 0 } },
+      },
+    });
+
+    if (userId) {
+      pipeline.push({
+        $match: { userId: { $ne: userId } },
+      });
+    }
 
     if (userId || ip) {
       const reports = await PropertyReport.find(
@@ -461,38 +615,74 @@ export class PropertyServices extends Services<PropertyDocument> {
         { propertyId: 1 }
       ).lean();
 
-      const reportedIds = reports.map((r) => r.propertyId.toString());
+      const reportedIds = reports.map((r) => r.propertyId);
       if (reportedIds.length > 0) {
-        filters._id = { $nin: reportedIds };
+        pipeline.push({
+          $match: { _id: { $nin: reportedIds } },
+        });
       }
     }
 
-    const properties = await Property.find(filters, {
-      _id: 1,
-      type: 1,
-      size: 1,
-      title: 1,
-      description: 1,
-      currency: 1,
-      paymentFrequency: 1,
-      rentAmount: 1,
-      videos: 1,
-      images: 1,
-      thumbnailUrl: 1,
-      userId: 1,
-      createdAt: 1,
-      averageRating: 1,
-    })
-      .sort({ createdAt: -1 })
-      .limit(15)
-      .lean();
+    pipeline.push(
+      {
+        $lookup: {
+          from: "property_types",
+          localField: "typeId",
+          foreignField: "_id",
+          as: "typeInfo",
+        },
+      },
+      {
+        $unwind: {
+          path: "$typeInfo",
+          preserveNullAndEmptyArrays: true,
+        },
+      }
+    );
 
-    const updatedProperties = properties.map((p) => ({
-      ...p,
-      thumbnailUrl: p.images && p.images.length > 0 ? p.images[0] : null,
-    }));
+    pipeline.push({
+      $addFields: {
+        type: {
+          $ifNull: ["$typeInfo.name", "N/A"],
+        },
+        subType: {
+          $let: {
+            vars: {
+              matchedSub: {
+                $first: {
+                  $filter: {
+                    input: "$typeInfo.subtypes",
+                    as: "sub",
+                    cond: { $eq: ["$$sub._id", "$subTypeId"] },
+                  },
+                },
+              },
+            },
+            in: { $ifNull: ["$$matchedSub.name", "N/A"] },
+          },
+        },
+      },
+    });
 
-    return updatedProperties;
+    pipeline.push(
+      { $sort: { createdAt: -1 } },
+      { $limit: 15 },
+      {
+        $project: {
+          _id: 1,
+          subType: 1,
+          title: 1,
+          amount: 1,
+          images: 1,
+          createdAt: 1,
+          distance: 1,
+          currency: 1,
+        },
+      }
+    );
+
+    const properties = await Property.aggregate(pipeline);
+    return properties;
   };
 
   public async searchPropertiesWithGeospatial({

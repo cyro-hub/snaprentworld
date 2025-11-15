@@ -22,7 +22,7 @@ export default class PropertyController {
     async (req: Request, res: Response, next: NextFunction) => {
       const userId = (req.user as any)?._id;
 
-      const newProperty = { ...req.body, userId };
+      const newProperty = { ...req.body };
 
       const property = await this.propertyService.createProperty(
         newProperty,
@@ -137,18 +137,42 @@ export default class PropertyController {
   );
 
   searchPropertiesWithFilters = this.asyncHandler.handler(
-    async (req: Request, res: Response, next: NextFunction) => {
-      const limit = Number(req.query.limit);
-
+    async (req: Request, res: Response) => {
+      const limit = Number(req.query.limit) || 10;
       const userId = (req.user as any)?._id;
-
-      const ip = req?.ip;
+      const ip = req.ip;
 
       const query = {
         ...req.query,
-        limit: limit || 10,
+        ...req.body,
+        limit,
         userId,
       };
+
+      if (typeof query.typeId === "string") {
+        query.typeId = query.typeId.split(",");
+      }
+      if (typeof query.subTypeId === "string") {
+        query.subTypeId = query.subTypeId.split(",");
+      }
+
+      const booleanKeys = [
+        "waterAvailable",
+        "electricity",
+        "parking",
+        "furnished",
+        "internet",
+        "airConditioning",
+        "balcony",
+        "ceilingFan",
+        "tiledFloor",
+        "negotiable",
+      ];
+
+      for (const key of booleanKeys) {
+        if (query[key] === "true") query[key] = true;
+        if (query[key] === "false") query[key] = false;
+      }
 
       const results = await this.propertyService.searchPropertiesWithFilters(
         query,

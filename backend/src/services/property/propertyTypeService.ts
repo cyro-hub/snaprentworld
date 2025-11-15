@@ -21,6 +21,7 @@ export class PropertyTypeServices extends Services<PropertyTypeDocument> {
     const existing = await this.model
       .findOne({ name })
       .session(session || null);
+
     if (existing) throw new Error("Property type already exists");
 
     const created = await this.model.create(

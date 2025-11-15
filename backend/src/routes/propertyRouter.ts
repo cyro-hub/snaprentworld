@@ -21,7 +21,7 @@ export default class PropertyRouter {
       .route("/")
       .post(
         this.rateLimiter.loginLimiter,
-        this.authController.authenticate,
+        // this.authController.authenticate,
         this.propertyController.createProperty
       );
 

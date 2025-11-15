@@ -3,35 +3,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:snaprent/core/constant.dart';
+import 'package:snaprent/core/models/property/property.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
 
 class PropertyCard extends StatefulWidget {
-  final String image;
-  final String propertyId;
-  final String type;
-  final int rentAmount;
-  final String size;
-  final String title;
-  final String description;
-  final double averageRating;
-  final bool hasViewed;
-  final String currency;
-  final String paymentFrequency;
+  final Property property;
 
-  const PropertyCard({
-    super.key,
-    required this.paymentFrequency,
-    required this.currency,
-    required this.propertyId,
-    required this.image,
-    required this.type,
-    required this.rentAmount,
-    required this.size,
-    required this.title,
-    required this.description,
-    required this.averageRating,
-    required this.hasViewed,
-  });
+  const PropertyCard({super.key, required this.property});
 
   @override
   State<PropertyCard> createState() => _PropertyCardState();
@@ -52,7 +30,7 @@ class _PropertyCardState extends State<PropertyCard> {
 
     if (!mounted) return;
     setState(() {
-      isFavorite = favList.contains(widget.propertyId);
+      isFavorite = favList.contains(widget.property.id);
     });
   }
 
@@ -63,10 +41,10 @@ class _PropertyCardState extends State<PropertyCard> {
     if (!mounted) return;
     setState(() {
       if (isFavorite) {
-        favList.remove(widget.propertyId);
+        favList.remove(widget.property.id);
         isFavorite = false;
       } else {
-        favList.add(widget.propertyId);
+        favList.add(widget.property.id);
         isFavorite = true;
       }
     });
@@ -93,7 +71,7 @@ class _PropertyCardState extends State<PropertyCard> {
                   top: Radius.circular(16),
                 ),
                 child: CachedNetworkImage(
-                  imageUrl: widget.image,
+                  imageUrl: widget.property.images[0],
                   height: 180,
                   width: double.infinity,
                   fit: BoxFit.cover,
@@ -154,7 +132,25 @@ class _PropertyCardState extends State<PropertyCard> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        getLocalizedPropertyType(l10n, widget.type),
+                        getLocalizedPropertyType(l10n, widget.property.type),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const Text("  •  "),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        widget.property.subType ?? "",
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -163,7 +159,7 @@ class _PropertyCardState extends State<PropertyCard> {
                     ),
                     const Spacer(),
                     Text(
-                      '${widget.size}m²',
+                      '${widget.property.size}m²',
                       style: const TextStyle(
                         color: Colors.grey,
                         fontWeight: FontWeight.w500,
@@ -174,7 +170,7 @@ class _PropertyCardState extends State<PropertyCard> {
                 const SizedBox(height: 8),
                 // Title
                 Text(
-                  widget.title,
+                  widget.property.title,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -183,7 +179,7 @@ class _PropertyCardState extends State<PropertyCard> {
                 const SizedBox(height: 4),
                 // Price
                 Text(
-                  "${widget.currency} ${formatNumber(widget.rentAmount)} / ${getLocalizedPaymentFrequency(l10n, widget.paymentFrequency)}",
+                  "${widget.property.currency} ${formatNumber(widget.property.amount)} / ${getLocalizedPaymentFrequency(l10n, widget.property.paymentFrequency ?? "Monthly")}",
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -193,7 +189,7 @@ class _PropertyCardState extends State<PropertyCard> {
                 const SizedBox(height: 8),
                 // Short Description
                 Text(
-                  shorten(widget.description, maxLength: 100),
+                  shorten(widget.property.description, maxLength: 100),
                   style: const TextStyle(fontSize: 13, color: Colors.black87),
                 ),
                 const SizedBox(height: 12),
@@ -210,7 +206,7 @@ class _PropertyCardState extends State<PropertyCard> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          widget.averageRating.toStringAsFixed(1),
+                          widget.property.averageRating.toStringAsFixed(1),
                           style: const TextStyle(fontWeight: FontWeight.w500),
                         ),
                         const SizedBox(width: 4),
@@ -222,7 +218,7 @@ class _PropertyCardState extends State<PropertyCard> {
                     ),
                     ElevatedButton(
                       onPressed: () {
-                        context.push('/property/${widget.propertyId}');
+                        context.push('/property/${widget.property.id}');
                       },
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(
@@ -232,7 +228,7 @@ class _PropertyCardState extends State<PropertyCard> {
                       child: Row(
                         children: [
                           Icon(
-                            widget.hasViewed
+                            widget.property.hasViewed
                                 ? Icons.visibility
                                 : Icons.visibility_off,
                           ),

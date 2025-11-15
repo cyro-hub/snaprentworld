@@ -1,7 +1,6 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 import { GeoJSONPoint, GeoJSONPointSchema } from "./schemas/location";
 import { Amenities, AmenitiesSchema } from "./schemas/amenities";
-import { HouseRules, HouseRulesSchema } from "./schemas/houseRules";
 import { Contact, ContactSchema } from "./schemas/contact";
 import { PropertyTypeModel } from "./propertyType";
 
@@ -12,34 +11,40 @@ export interface PropertyDocument extends Document {
   userId: mongoose.Types.ObjectId;
   category: PropertyCategory;
   typeId: mongoose.Types.ObjectId;
-  propertySubTypeId?: mongoose.Types.ObjectId;
+  subTypeId?: mongoose.Types.ObjectId;
+
   title: string;
   description: string;
-  images: string[];
-  videos: string[];
-  location: GeoJSONPoint;
-  floorLevel?: number;
   size: string;
+  yearBuilt?: number;
+  floorLevel?: number;
   bedrooms?: number;
   bathrooms?: number;
   livingRooms?: number;
   balconies?: number;
-  yearBuilt?: number;
-  rentAmount: number;
+
+  images: string[];
+  videos: string[];
+
+  location: GeoJSONPoint;
+
+  amount: number;
   currency: string;
-  paymentFrequency?: string;
+  paymentFrequency?: "daily" | "weekly" | "monthly" | "yearly";
   securityDeposit: number;
   negotiable?: boolean;
+
   featured?: boolean;
   amenities?: Amenities;
-  houseRules?: HouseRules;
+  contact: Contact;
+
   likeCount: number;
   dislikeCount: number;
-  contact: Contact;
   viewCount: number;
   commentCount: number;
   averageRating: number;
   reportCount: number;
+
   status: PropertyStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -59,13 +64,13 @@ const PropertySchema = new Schema<PropertyDocument>(
 
     typeId: {
       type: Schema.Types.ObjectId,
-      ref: "PropertyType",
+      ref: "Property_type",
       required: true,
     },
 
-    propertySubTypeId: {
+    subTypeId: {
       type: Schema.Types.ObjectId,
-      ref: "PropertyType",
+      ref: "Property_type",
       validate: {
         validator: async function (
           this: PropertyDocument,
@@ -75,9 +80,8 @@ const PropertySchema = new Schema<PropertyDocument>(
           const typeDoc = await PropertyTypeModel.findById(this.typeId);
           return !!typeDoc?.subtypes?.some((sub) => sub._id.equals(value));
         },
-        message: function (props: any) {
-          return `${props.value} is not a valid subtype for property type.`;
-        },
+        message: (props: any) =>
+          `${props.value} is not a valid subtype for the selected property type.`,
       },
     },
 
@@ -88,6 +92,14 @@ const PropertySchema = new Schema<PropertyDocument>(
       minlength: 20,
       maxlength: 2000,
     },
+    size: { type: String, required: true },
+
+    floorLevel: { type: Number, min: 0 },
+    bedrooms: { type: Number, min: 0 },
+    bathrooms: { type: Number, min: 0 },
+    livingRooms: { type: Number, min: 0 },
+    balconies: { type: Number, min: 0 },
+    yearBuilt: { type: Number, min: 1800, max: new Date().getFullYear() },
 
     images: {
       type: [String],
@@ -112,15 +124,7 @@ const PropertySchema = new Schema<PropertyDocument>(
 
     location: { type: GeoJSONPointSchema, required: true },
 
-    floorLevel: { type: Number, min: 0 },
-    size: { type: String, required: true },
-    bedrooms: { type: Number, min: 0 },
-    bathrooms: { type: Number, min: 0 },
-    livingRooms: { type: Number, min: 0 },
-    balconies: { type: Number, min: 0 },
-    yearBuilt: { type: Number, min: 1800, max: new Date().getFullYear() },
-
-    rentAmount: { type: Number, required: true, min: 0 },
+    amount: { type: Number, required: true, min: 0 },
     currency: { type: String, required: true, maxlength: 5 },
     paymentFrequency: {
       type: String,
@@ -128,19 +132,18 @@ const PropertySchema = new Schema<PropertyDocument>(
     },
     securityDeposit: { type: Number, required: true, min: 0 },
     negotiable: { type: Boolean, default: false },
+
     featured: { type: Boolean, default: false },
 
-    amenities: { type: AmenitiesSchema },
-    houseRules: { type: HouseRulesSchema },
-
-    likeCount: { type: Number, default: 0, min: 0 },
-    dislikeCount: { type: Number, default: 0, min: 0 },
-    viewCount: { type: Number, default: 0, min: 0 },
-    commentCount: { type: Number, default: 0, min: 0 },
-    averageRating: { type: Number, default: 0, min: 0, max: 5 },
-    reportCount: { type: Number, default: 0, min: 0 },
-
+    amenities: { type: AmenitiesSchema, default: {} },
     contact: { type: ContactSchema, required: true },
+
+    likeCount: { type: Number, default: 0 },
+    dislikeCount: { type: Number, default: 0 },
+    viewCount: { type: Number, default: 0 },
+    commentCount: { type: Number, default: 0 },
+    averageRating: { type: Number, default: 0, min: 0, max: 5 },
+    reportCount: { type: Number, default: 0 },
 
     status: {
       type: String,
@@ -148,8 +151,6 @@ const PropertySchema = new Schema<PropertyDocument>(
       default: "available",
     },
 
-    createdAt: { type: Date },
-    updatedAt: { type: Date },
     expiresAt: { type: Date },
     lastActivatedAt: { type: Date, default: Date.now },
   },
@@ -157,34 +158,28 @@ const PropertySchema = new Schema<PropertyDocument>(
 );
 
 PropertySchema.index({ location: "2dsphere" });
-PropertySchema.index({ typeId: 1 });
-PropertySchema.index({ propertySubTypeId: 1 });
-PropertySchema.index({ rentAmount: 1 });
+PropertySchema.index({ typeId: 1, subTypeId: 1 });
+PropertySchema.index({ amount: 1 });
 PropertySchema.index({ "location.country": 1, "location.city": 1 });
 PropertySchema.index({ status: 1 });
 PropertySchema.index({ title: "text", description: "text" });
 
 PropertySchema.pre<PropertyDocument>("save", async function (next) {
-  if (!this.expiresAt) {
-    const eightWeeks = 8 * 7 * 24 * 60 * 60 * 1000;
-    this.expiresAt = new Date(Date.now() + eightWeeks);
-  }
+  const eightWeeks = 8 * 7 * 24 * 60 * 60 * 1000;
+  if (!this.expiresAt) this.expiresAt = new Date(Date.now() + eightWeeks);
 
-  if (!this.lastActivatedAt) {
-    this.lastActivatedAt = new Date();
-  }
+  if (!this.lastActivatedAt) this.lastActivatedAt = new Date();
 
-  if (!this.propertySubTypeId) {
+  if (!this.subTypeId) {
     const typeDoc = await PropertyTypeModel.findById(this.typeId);
     if (typeDoc?.subtypes?.length) {
-      this.propertySubTypeId = typeDoc.subtypes[0]._id;
+      this.subTypeId = typeDoc.subtypes[0]._id;
     }
   }
 
   const typeDoc = await PropertyTypeModel.findById(this.typeId);
   if (typeDoc?.name?.toLowerCase() === "land") {
     this.amenities = undefined as any;
-    this.houseRules = undefined as any;
     this.paymentFrequency = undefined as any;
     this.floorLevel = undefined as any;
     this.bedrooms = undefined as any;

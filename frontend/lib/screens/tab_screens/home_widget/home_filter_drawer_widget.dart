@@ -1,320 +1,118 @@
+import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:snaprent/core/controllers/home_controller.dart';
-import 'package:snaprent/core/constant.dart';
-import 'package:dropdown_search/dropdown_search.dart';
-import 'package:snaprent/core/providers/location_provider.dart';
+import 'package:snaprent/core/models/home_state/property_filter.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
+import 'package:snaprent/widgets/btn_widgets/primary_btn.dart';
+import 'package:snaprent/widgets/btn_widgets/secondary_btn.dart';
 import 'package:snaprent/widgets/input_widget.dart';
 
 class FilterDrawer extends ConsumerStatefulWidget {
   final List<String> cities;
-  final String? initialSelectedLocation;
-  final double? initialMaxRent;
-  final String? initialPaymentFrequency;
-  final String? initialToilet;
-  final String? initialBathroom;
-  final String? initialKitchen;
-  final bool? initialWaterAvailable;
-  final bool? initialElectricity;
-  final bool? initialParking;
+  final PropertyFilter initialFilter;
 
   const FilterDrawer({
-    super.key,
+    Key? key,
     required this.cities,
-    this.initialSelectedLocation,
-    this.initialMaxRent,
-    this.initialPaymentFrequency,
-    this.initialToilet,
-    this.initialBathroom,
-    this.initialKitchen,
-    this.initialWaterAvailable,
-    this.initialElectricity,
-    this.initialParking,
-  });
+    required this.initialFilter,
+  }) : super(key: key);
 
   @override
-  ConsumerState<FilterDrawer> createState() => FilterDrawerState();
+  ConsumerState<FilterDrawer> createState() => _FilterDrawerState();
 }
 
-class FilterDrawerState extends ConsumerState<FilterDrawer> {
-  late String? _selectedLocation;
-  late double? _maxRent;
-  late String? _paymentFrequency;
-  late String? _toilet;
-  late String? _bathroom;
-  late String? _kitchen;
-  late bool? _waterAvailable;
-  late bool? _electricity;
-  late bool? _parking;
+class _FilterDrawerState extends ConsumerState<FilterDrawer> {
+  late PropertyFilter _filter;
+
+  // Static lists for various dropdowns
+  static const List<String> _propertyTypes = ['rent', 'sale'];
+  static const List<String> _paymentFrequencies = [
+    'daily',
+    'weekly',
+    'monthly',
+    'yearly',
+  ];
+  static const List<String> _meterTypes = ['Prepaid', 'Postpaid'];
 
   @override
   void initState() {
     super.initState();
-    setState(() {
-      _selectedLocation = widget.initialSelectedLocation;
-      _maxRent = widget.initialMaxRent;
-      _paymentFrequency = widget.initialPaymentFrequency;
-      _toilet = widget.initialToilet;
-      _bathroom = widget.initialBathroom;
-      _kitchen = widget.initialKitchen;
-      _waterAvailable = widget.initialWaterAvailable;
-      _electricity = widget.initialElectricity;
-      _parking = widget.initialParking;
-    });
+    _filter = widget.initialFilter;
   }
 
   void _applyFilters() {
-    Navigator.of(context).pop({
-      'selectedLocation': _selectedLocation,
-      'maxRent': _maxRent,
-      'paymentFrequency': _paymentFrequency,
-      'toilet': _toilet,
-      'bathroom': _bathroom,
-      'kitchen': _kitchen,
-      'waterAvailable': _waterAvailable,
-      'electricity': _electricity,
-      'parking': _parking,
-    });
+    Navigator.of(context).pop(_filter);
   }
 
   void _resetFilters() {
-    Navigator.of(context).pop(null);
+    Navigator.of(context).pop(const PropertyFilter());
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final double bottomSafeArea = MediaQuery.of(context).padding.bottom;
-    final l10n = AppLocalizations.of(context)!;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(0),
-          topRight: Radius.circular(0),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _buildNumberInput({
+    required String label,
+    required int? currentValue,
+    required Function(int?) onUpdate,
+    int? max,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const SizedBox(height: 28),
+          Text(label, style: Theme.of(context).textTheme.titleSmall),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                "${l10n.propertyFilter}",
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black54,
+              // Minus button
+              IconButton(
+                icon: const Icon(
+                  Icons.remove_circle_outline,
+                  color: Colors.indigo,
+                ),
+                onPressed: currentValue != null && currentValue! > 0
+                    ? () => onUpdate(currentValue! - 1)
+                    : null,
+              ),
+              // Display current value or "Any"
+              SizedBox(
+                width: 40,
+                child: Text(
+                  currentValue != null && currentValue! > 0
+                      ? currentValue!.toString()
+                      : 'Any',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.indigo,
+                  ),
                 ),
               ),
+              // Plus button
               IconButton(
-                icon: const Icon(Icons.close, color: Colors.black54),
-                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(
+                  Icons.add_circle_outline,
+                  color: Colors.indigo,
+                ),
+                onPressed:
+                    max == null || currentValue == null || currentValue! < max
+                    ? () => onUpdate((currentValue ?? 0) + 1)
+                    : null,
               ),
             ],
-          ),
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.only(
-                bottom: bottomSafeArea > 0 ? bottomSafeArea + 20 : 0,
-              ),
-              children: [
-                buildFilterDropdown(
-                  "${l10n.cities}",
-                  DropdownSearch<String>(
-                    selectedItem: _selectedLocation,
-                    items: (filter, infiniteScrollProps) => widget.cities,
-                    onChanged: (String? value) {
-                      setState(() {
-                        _selectedLocation = value;
-                      });
-                    },
-                    decoratorProps: DropDownDecoratorProps(
-                      decoration: InputDecoration(
-                        border: const OutlineInputBorder(),
-                        hintText: "${l10n.selectACity}",
-                      ),
-                    ),
-                    popupProps: const PopupProps.menu(
-                      showSearchBox:
-                          true, // This enables the search functionality
-                      fit: FlexFit.loose,
-                      constraints: BoxConstraints(),
-                    ),
-                  ),
-                ),
-                _buildFilterSlider(
-                  "${l10n.maxRent}",
-                  _maxRent ?? 0,
-                  (value) => setState(() => _maxRent = value),
-                  min: 0,
-                  max: 800000,
-                  divisions: 1000,
-                ),
-                buildFilterDropdown(
-                  "${l10n.paymentFrequency}",
-                  DropdownButtonFormField<String>(
-                    value: _paymentFrequency,
-                    style: const TextStyle(color: Colors.black54),
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey),
-                      ),
-                    ),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text("${l10n.any}")),
-                      DropdownMenuItem(
-                        value: 'monthly',
-                        child: Text("${l10n.monthly}"),
-                      ),
-                      DropdownMenuItem(
-                        value: 'yearly',
-                        child: Text("${l10n.yearly}"),
-                      ),
-                      DropdownMenuItem(
-                        value: 'quarterly',
-                        child: Text("${l10n.quarterly}"),
-                      ),
-                    ],
-                    onChanged: (value) =>
-                        setState(() => _paymentFrequency = value),
-                  ),
-                ),
-                buildFilterDropdown(
-                  "${l10n.toilet}",
-                  DropdownButtonFormField<String>(
-                    value: _toilet,
-                    style: const TextStyle(color: Colors.black54),
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey),
-                      ),
-                    ),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text("${l10n.any}")),
-                      DropdownMenuItem(
-                        value: 'private',
-                        child: Text("${l10n.private}"),
-                      ),
-                      DropdownMenuItem(
-                        value: 'shared',
-                        child: Text("${l10n.shared}"),
-                      ),
-                    ],
-                    onChanged: (value) => setState(() => _toilet = value),
-                  ),
-                ),
-                buildFilterDropdown(
-                  "${l10n.bathrooms}",
-                  DropdownButtonFormField<String>(
-                    value: _bathroom,
-                    style: const TextStyle(color: Colors.black54),
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey),
-                      ),
-                    ),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text("${l10n.any}")),
-                      DropdownMenuItem(
-                        value: 'private',
-                        child: Text("${l10n.private}"),
-                      ),
-                      DropdownMenuItem(
-                        value: 'shared',
-                        child: Text("${l10n.shared}"),
-                      ),
-                    ],
-                    onChanged: (value) => setState(() => _bathroom = value),
-                  ),
-                ),
-                buildFilterDropdown(
-                  "${l10n.kitchen}",
-                  DropdownButtonFormField<String>(
-                    value: _kitchen,
-                    style: const TextStyle(color: Colors.black54),
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.grey),
-                      ),
-                    ),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text("${l10n.any}")),
-                      DropdownMenuItem(
-                        value: 'private',
-                        child: Text("${l10n.private}"),
-                      ),
-                      DropdownMenuItem(
-                        value: 'shared',
-                        child: Text("${l10n.shared}"),
-                      ),
-                    ],
-                    onChanged: (value) => setState(() => _kitchen = value),
-                  ),
-                ),
-                _buildFilterToggle(
-                  "${l10n.waterAvailable}",
-                  _waterAvailable,
-                  (value) => setState(() => _waterAvailable = value),
-                ),
-                _buildFilterToggle(
-                  "${l10n.electricity}",
-                  _electricity,
-                  (value) => setState(() => _electricity = value),
-                ),
-                _buildFilterToggle(
-                  "${l10n.parking}",
-                  _parking,
-                  (value) => setState(() => _parking = value),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _applyFilters,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.indigo,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    "${l10n.applyFilters}",
-                    style: const TextStyle(fontSize: 16, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: _resetFilters,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    "${l10n.reset}",
-                    style: const TextStyle(fontSize: 16, color: Colors.black54),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildFilterToggle(
-    String title,
-    bool? value,
-    ValueChanged<bool?> onChanged,
-  ) {
+  Widget _buildSwitchTile({
+    required String title,
+    required bool? currentValue,
+    required Function(bool) onUpdate,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.all(0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -322,14 +120,14 @@ class FilterDrawerState extends ConsumerState<FilterDrawer> {
             title,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              color: Colors.indigo,
+              color: Colors.black,
             ),
           ),
           Transform.scale(
             scale: .75,
             child: Switch(
-              value: value ?? false,
-              onChanged: (val) => onChanged(val),
+              value: currentValue ?? false,
+              onChanged: (val) => onUpdate(val),
               activeColor: Colors.indigo,
               inactiveTrackColor: Colors.white,
               inactiveThumbColor: Colors.indigo,
@@ -343,61 +141,496 @@ class FilterDrawerState extends ConsumerState<FilterDrawer> {
     );
   }
 
-  Widget _buildFilterSlider(
-    String title,
-    double value,
-    ValueChanged<double> onChanged, {
-    double min = 0,
-    double max = 100,
-    int? divisions,
-  }) {
-    final country = ref.read(locationProvider).country;
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final bottomSafeArea = MediaQuery.of(context).padding.bottom;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+    return Container(
+      padding: const EdgeInsets.only(top: 32, left: 16, right: 16, bottom: 16),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(0),
+          topRight: Radius.circular(0),
+        ),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 1. Header & Close Button
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                title,
+                l10n.propertyFilter,
                 style: const TextStyle(
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.indigo,
                 ),
               ),
-              Text(
-                'Up to ${getCurrencySymbol(country.toString())} ${formatNumber(value.toInt())}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.indigo,
-                  fontSize: 16,
-                ),
+              IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),
-          Slider(
-            value: value,
-            padding: const EdgeInsets.only(top: 16, left: 8, right: 8),
-            activeColor: Colors.indigo,
-            inactiveColor: Colors.grey[300],
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
+          const Divider(),
+          const SizedBox(height: 16),
+
+          // 2. Filter Content (Scrollable)
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.only(bottom: bottomSafeArea + 20),
+              children: [
+                buildFilterDropdown(
+                  "${l10n.cities}",
+                  DropdownSearch<String>(
+                    selectedItem: _filter.selectedCity,
+                    items: (filter, infiniteScrollProps) => widget.cities,
+                    onChanged: (String? value) {
+                      setState(() {
+                        _filter = _filter.copyWith(selectedCity: value);
+                      });
+                    },
+                    decoratorProps: DropDownDecoratorProps(
+                      decoration: InputDecoration(
+                        hintText: "${l10n.selectACity}",
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        isDense: true,
+                      ),
+                    ),
+                    popupProps: const PopupProps.menu(
+                      showSearchBox:
+                          true, // This enables the search functionality
+                      fit: FlexFit.loose,
+                      constraints: BoxConstraints(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                buildFilterDropdown(
+                  "Rent Price",
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Set your preferred rent range",
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 16),
+
+                      Row(
+                        children: [
+                          // 🏷️ Currency Label
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: Text(
+                              _filter.currency ??
+                                  "KWD", // or whatever your default currency is
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+
+                          // 🧮 Min Rent Input
+                          Expanded(
+                            child: TextField(
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                labelText: "Min Rent",
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                isDense: true,
+                              ),
+                              onChanged: (value) {
+                                final parsed = double.tryParse(value);
+                                setState(() {
+                                  _filter = _filter.copyWith(
+                                    minRent: parsed ?? 0,
+                                  );
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+
+                          // 🧮 Max Rent Input
+                          Expanded(
+                            child: TextField(
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                labelText: "Max Rent",
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                isDense: true,
+                              ),
+                              onChanged: (value) {
+                                final parsed = double.tryParse(value);
+                                setState(() {
+                                  _filter = _filter.copyWith(
+                                    maxRent: parsed ?? 0,
+                                  );
+                                });
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+                // Payment Frequency dropdown
+                buildFilterDropdown(
+                  "Payment Frequency",
+                  DropdownButtonFormField<String>(
+                    value: _filter.paymentFrequency,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      isDense: true,
+                    ),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(l10n.any)),
+                      ..._paymentFrequencies.map(
+                        (e) => DropdownMenuItem(value: e, child: Text(e)),
+                      ),
+                    ],
+                    onChanged: (value) => setState(
+                      () => _filter = _filter.copyWith(paymentFrequency: value),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Negotiable switch
+                _buildSwitchTile(
+                  title: 'Negotiable',
+                  currentValue: _filter.negotiable,
+                  onUpdate: (val) => setState(
+                    () => _filter = _filter.copyWith(negotiable: val),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                buildFilterDropdown(
+                  'Category',
+                  DropdownButtonFormField<String>(
+                    value: _filter.category, // Using category for simplicity
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      isDense: true,
+                    ),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(l10n.any)),
+                      ..._propertyTypes.map(
+                        (e) => DropdownMenuItem(value: e, child: Text(e)),
+                      ),
+                    ],
+                    onChanged: (value) => setState(
+                      () => _filter = _filter.copyWith(category: value),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Year Built input
+                buildFilterDropdown(
+                  "Year Built",
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: DropdownButtonFormField<int>(
+                      value: _filter.yearBuilt,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        isDense: true,
+                      ),
+                      hint: const Text("Select Year Built"),
+                      items:
+                          List.generate(
+                            51,
+                            (index) => DateTime.now().year - index,
+                          ).map((year) {
+                            return DropdownMenuItem<int>(
+                              value: year,
+                              child: Text(year.toString()),
+                            );
+                          }).toList(),
+                      onChanged: (year) {
+                        setState(() {
+                          _filter = _filter.copyWith(yearBuilt: year);
+                        });
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                // --- Room Details ---
+                _buildNumberInput(
+                  label: "bedrooms",
+                  currentValue: _filter.bedrooms,
+                  onUpdate: (val) =>
+                      setState(() => _filter = _filter.copyWith(bedrooms: val)),
+                ),
+                _buildNumberInput(
+                  label: l10n.bathrooms,
+                  currentValue: _filter.bathrooms,
+                  onUpdate: (val) => setState(
+                    () => _filter = _filter.copyWith(bathrooms: val),
+                  ),
+                ),
+                _buildNumberInput(
+                  label: 'living rooms',
+                  currentValue: _filter.livingRooms,
+                  onUpdate: (val) => setState(
+                    () => _filter = _filter.copyWith(livingRooms: val),
+                  ),
+                ),
+                _buildNumberInput(
+                  label: "balconies",
+                  currentValue: _filter.balconies,
+                  onUpdate: (val) => setState(
+                    () => _filter = _filter.copyWith(balconies: val),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Floor Level input
+                buildFilterDropdown(
+                  "Floor Level",
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: DropdownButtonFormField<int>(
+                      value: _filter.floorLevel,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        isDense: true,
+                      ),
+                      hint: const Text("Select Floor Level"),
+                      items:
+                          List.generate(
+                            151,
+                            (index) => index, // Floors 0 to 50
+                          ).map((floor) {
+                            return DropdownMenuItem<int>(
+                              value: floor,
+                              child: Text(
+                                floor == 0 ? "Ground Floor" : "Floor $floor",
+                              ),
+                            );
+                          }).toList(),
+                      onChanged: (floor) {
+                        setState(() {
+                          _filter = _filter.copyWith(floorLevel: floor);
+                        });
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // --- Utility & Amenities ---
+                _buildSectionHeader(l10n.amenities),
+                Wrap(
+                  spacing: 16.0,
+                  runSpacing: 0.0,
+                  children: [
+                    _buildSwitchTile(
+                      title: l10n.furnished,
+                      currentValue: _filter.furnished,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(furnished: val),
+                      ),
+                    ),
+                    _buildSwitchTile(
+                      title: l10n.parking,
+                      currentValue: _filter.parking,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(parking: val),
+                      ),
+                    ),
+                    _buildSwitchTile(
+                      title: "internet",
+                      currentValue: _filter.internet,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(internet: val),
+                      ),
+                    ),
+                    _buildSwitchTile(
+                      title: "air conditioning",
+                      currentValue: _filter.airConditioning,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(airConditioning: val),
+                      ),
+                    ),
+                    _buildSwitchTile(
+                      title: l10n.balcony,
+                      currentValue: _filter.balcony,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(balcony: val),
+                      ),
+                    ),
+                    _buildSwitchTile(
+                      title: l10n.ceilingFan,
+                      currentValue: _filter.ceilingFan,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(ceilingFan: val),
+                      ),
+                    ),
+                    _buildSwitchTile(
+                      title: l10n.tiledFloor,
+                      currentValue: _filter.tiledFloor,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(tiledFloor: val),
+                      ),
+                    ),
+                    _buildSwitchTile(
+                      title: l10n.waterAvailable,
+                      currentValue: _filter.waterAvailable,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(waterAvailable: val),
+                      ),
+                    ),
+                    _buildSwitchTile(
+                      title: l10n.electricity,
+                      currentValue: _filter.electricity,
+                      onUpdate: (val) => setState(
+                        () => _filter = _filter.copyWith(electricity: val),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Meter Type dropdown
+                buildFilterDropdown(
+                  l10n.meterType,
+
+                  DropdownButtonFormField<String>(
+                    value: _filter.meterType,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      isDense: true,
+                    ),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(l10n.any)),
+                      ..._meterTypes.map(
+                        (e) => DropdownMenuItem(value: e, child: Text(e)),
+                      ),
+                    ],
+                    onChanged: (value) => setState(
+                      () => _filter = _filter.copyWith(meterType: value),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // --- Date & Sort ---
+                buildFilterDropdown(
+                  "Sort By",
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: DropdownButtonFormField<String>(
+                      value: _filter.sortBy,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        isDense: true,
+                      ),
+                      hint: const Text("Select Sort Option"),
+                      items: const [
+                        DropdownMenuItem(
+                          value: "oldest",
+                          child: Text("Oldest"),
+                        ),
+                        DropdownMenuItem(
+                          value: "newest",
+                          child: Text("Newest"),
+                        ),
+                        DropdownMenuItem(
+                          value: "price_asc",
+                          child: Text("Price: Low to High"),
+                        ),
+                        DropdownMenuItem(
+                          value: "price_desc",
+                          child: Text("Price: High to Low"),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          _filter = _filter.copyWith(sortBy: value);
+                        });
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 3. Footer Buttons
+          Padding(
+            padding: EdgeInsets.only(bottom: bottomSafeArea),
+            child: Column(
+              children: [
+                PrimaryBtn(onPressed: _applyFilters, text: l10n.applyFilters),
+                const SizedBox(height: 8),
+                SecondaryButton(text: l10n.reset, onPressed: _resetFilters),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+
+  // Helper widget for section headers
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 16.0, bottom: 8.0),
+      child: Text(
+        title.toUpperCase(),
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: Theme.of(context).primaryColor,
+        ),
+      ),
+    );
+  }
 }
 
-void showFilterDrawer(BuildContext context, WidgetRef ref) async {
-  final controller = ref.read(homeControllerProvider.notifier);
-  final state = ref.read(homeControllerProvider);
-  final results = await showGeneralDialog(
+void showFilterDrawer(BuildContext context, WidgetRef ref) {
+  final state = ref.watch(homeControllerProvider);
+
+  showGeneralDialog(
     context: context,
     barrierLabel: "Filter Drawer",
     barrierDismissible: true,
@@ -430,15 +663,7 @@ void showFilterDrawer(BuildContext context, WidgetRef ref) async {
             ),
             child: FilterDrawer(
               cities: state.cities,
-              initialSelectedLocation: state.selectedLocation,
-              initialMaxRent: state.maxRent,
-              initialPaymentFrequency: state.paymentFrequency,
-              initialToilet: state.toilet,
-              initialBathroom: state.bathroom,
-              initialKitchen: state.kitchen,
-              initialWaterAvailable: state.waterAvailable,
-              initialElectricity: state.electricity,
-              initialParking: state.parking,
+              initialFilter: state.filter,
             ),
           ),
         ),
@@ -454,22 +679,4 @@ void showFilterDrawer(BuildContext context, WidgetRef ref) async {
       );
     },
   );
-
-  if (results != null) {
-    final filterResults = results as Map<String, dynamic>;
-    controller.setFilters(filterResults);
-  } else {
-    controller.setFilters({
-      'selectedLocation': null,
-      "maxRent": null,
-      "paymentFrequency": null,
-      "selectedPropertyType": null,
-      "toilet": null,
-      "bathroom": null,
-      "kitchen": null,
-      "waterAvailable": null,
-      "electricity": null,
-      "parking": null,
-    });
-  }
 }

@@ -2,9 +2,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:snaprent/core/models/home_state/home_state.dart';
-import 'package:snaprent/core/models/home_state/property.dart';
+import 'package:snaprent/core/models/home_state/property_filter.dart';
 import 'package:snaprent/core/providers/location_provider.dart';
 import 'package:snaprent/core/services/api_service.dart';
+
+import '../models/property/property.dart';
 
 class HomeController extends StateNotifier<HomeState> {
   final Ref ref;
@@ -21,42 +23,60 @@ class HomeController extends StateNotifier<HomeState> {
   Future<void> init() async {
     await fetchCities();
     await fetchProperties(page: 1);
-    await fetchNearbyProperties();
+    await fetchRecentProperties();
   }
 
   Map<String, String> buildQueryParameters({int? page}) {
     final Map<String, String> queryParams = {};
     final userLocation = ref.read(locationProvider);
+    final filter = state.filter;
 
     void addIfNotEmpty(String key, dynamic value) {
       if (value == null) return;
       if (value is String && value.trim().isEmpty) return;
       if (value is bool) {
-        if (!value) return;
         queryParams[key] = value.toString();
         return;
       }
-      if (value is double) {
-        if (value == 0) return;
-        queryParams[key] = value.toInt().toString();
+      if (value is List && value.isNotEmpty) {
+        queryParams[key] = value.join(',');
         return;
       }
       queryParams[key] = value.toString();
     }
 
-    addIfNotEmpty('location', state.selectedLocation ?? userLocation.city);
-    addIfNotEmpty('search', state.searchQuery);
-    addIfNotEmpty('type', state.selectedPropertyType);
-    addIfNotEmpty('maxRent', state.maxRent);
-    addIfNotEmpty('paymentFrequency', state.paymentFrequency);
-    addIfNotEmpty('toilet', state.toilet);
-    addIfNotEmpty('bathroom', state.bathroom);
-    addIfNotEmpty('kitchen', state.kitchen);
-    addIfNotEmpty('waterAvailable', state.waterAvailable);
-    addIfNotEmpty('electricity', state.electricity);
-    addIfNotEmpty('parking', state.parking);
+    addIfNotEmpty('search', filter.searchQuery);
+    addIfNotEmpty('city', filter.selectedCity ?? userLocation.city);
+    addIfNotEmpty('category', filter.category);
+    addIfNotEmpty('types', filter.selectedPropertyTypes);
+    addIfNotEmpty('subTypes', filter.selectedSubTypes);
+    addIfNotEmpty('minRent', filter.minRent);
+    addIfNotEmpty('maxRent', filter.maxRent);
+    addIfNotEmpty('currency', filter.currency);
+    addIfNotEmpty('paymentFrequency', filter.paymentFrequency);
+    addIfNotEmpty('negotiable', filter.negotiable);
+
+    addIfNotEmpty('bedrooms', filter.bedrooms);
+    addIfNotEmpty('bathrooms', filter.bathrooms);
+    addIfNotEmpty('livingRooms', filter.livingRooms);
+    addIfNotEmpty('balconies', filter.balconies);
+    addIfNotEmpty('floorLevel', filter.floorLevel);
+    addIfNotEmpty('yearBuilt', filter.yearBuilt);
+
+    addIfNotEmpty('waterAvailable', filter.waterAvailable);
+    addIfNotEmpty('electricity', filter.electricity);
+    addIfNotEmpty('parking', filter.parking);
+    addIfNotEmpty('furnished', filter.furnished);
+    addIfNotEmpty('internet', filter.internet);
+    addIfNotEmpty('airConditioning', filter.airConditioning);
+    addIfNotEmpty('balcony', filter.balcony);
+    addIfNotEmpty('ceilingFan', filter.ceilingFan);
+    addIfNotEmpty('tiledFloor', filter.tiledFloor);
+    addIfNotEmpty('meterType', filter.meterType);
+
     addIfNotEmpty('limit', state.limit);
     addIfNotEmpty('country', userLocation.country);
+
     if (page != null) addIfNotEmpty('page', page);
 
     return queryParams;
@@ -64,17 +84,12 @@ class HomeController extends StateNotifier<HomeState> {
 
   Future<void> fetchCities() async {
     final prefs = await SharedPreferences.getInstance();
-
     final lastFetch = prefs.getInt('cities_last_fetch') ?? 0;
-
     final now = DateTime.now().millisecondsSinceEpoch;
-
-    // const twoHours = 2 * 60 * 60 * 1000;
-    const twoHours = 1000;
+    const twoHours = 2 * 60 * 60 * 1000;
 
     if (prefs.containsKey('cities') && now - lastFetch < twoHours) {
       final cachedCities = prefs.getStringList('cities');
-
       if (cachedCities != null) {
         state = state.copyWith(cities: cachedCities);
         return;
@@ -90,7 +105,7 @@ class HomeController extends StateNotifier<HomeState> {
       state = state.copyWith(cities: newCities);
       await prefs.setStringList('cities', newCities);
       await prefs.setInt('cities_last_fetch', now);
-    } catch (e) {
+    } catch (_) {
       state = state.copyWith(cities: []);
     }
   }
@@ -104,7 +119,6 @@ class HomeController extends StateNotifier<HomeState> {
 
     try {
       final filters = buildQueryParameters(page: page);
-
       final data = await ref
           .read(apiServiceProvider)
           .get('properties/search', filters);
@@ -132,6 +146,7 @@ class HomeController extends StateNotifier<HomeState> {
       } else {
         state = state.copyWith(
           properties: [...state.properties, ...mappedProperties],
+          // properties: [],
           page: page,
         );
       }
@@ -140,42 +155,38 @@ class HomeController extends StateNotifier<HomeState> {
     }
   }
 
-  Future<void> fetchNearbyProperties() async {
+  Future<void> fetchRecentProperties() async {
     final userLocation = ref.read(locationProvider);
     state = state.copyWith(isLoading: true);
 
-    final lat = userLocation.latitude;
-    final lon = userLocation.longitude;
-
     try {
       final data = await ref.read(apiServiceProvider).get('properties/nearby', {
-        "lon": lon,
-        "lat": lat,
+        "lon": userLocation.longitude,
+        "lat": userLocation.latitude,
       });
 
       List<dynamic> fetchedJson = [];
-
       if (data is List) {
         fetchedJson = data;
       } else if (data is Map<String, dynamic> && data['data'] is List) {
         fetchedJson = data['data'];
       }
 
-      final List<Property> mappedStories = fetchedJson
+      final List<Property> mappedRecent = fetchedJson
           .map((json) => Property.fromJson(json as Map<String, dynamic>))
           .toList();
 
-      state = state.copyWith(stories: mappedStories);
-    } catch (e) {
-      state = state.copyWith(stories: []);
+      state = state.copyWith(nearbyProperties: mappedRecent);
+    } catch (_) {
+      state = state.copyWith(nearbyProperties: []);
     } finally {
-      state = state.copyWith(isLoading: false); // Stop loading when done
+      state = state.copyWith(isLoading: false);
     }
   }
 
   Future<void> refreshProperties() async {
     state = state.copyWith(page: 1, properties: []);
-    await fetchNearbyProperties();
+    await fetchRecentProperties();
     await fetchProperties(page: 1);
   }
 
@@ -188,39 +199,17 @@ class HomeController extends StateNotifier<HomeState> {
   }
 
   void setSearchQuery(String query) {
-    state = state.copyWith(searchQuery: query);
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 600), () {
-      refreshProperties();
-    });
+    state = state.copyWith(filter: state.filter.copyWith(searchQuery: query));
+    _debounceRefresh();
   }
 
-  void setSelectedPropertyType(String? type) {
-    state = state.copyWith(selectedPropertyType: type);
-
-    _debounce?.cancel();
-
-    _debounce = Timer(const Duration(milliseconds: 600), () {
-      refreshProperties();
-    });
+  void setFilters(PropertyFilter filters) {
+    state = state.copyWith(filter: filters);
+    _debounceRefresh();
   }
 
-  void setFilters(Map<String, dynamic> filters) {
-    state = state.copyWith(
-      selectedLocation: filters['selectedLocation'],
-      maxRent: filters['maxRent'],
-      paymentFrequency: filters['paymentFrequency'],
-      toilet: filters['toilet'],
-      selectedPropertyType: filters['selectedPropertyType'],
-      bathroom: filters['bathroom'],
-      kitchen: filters['kitchen'],
-      waterAvailable: filters['waterAvailable'],
-      electricity: filters['electricity'],
-      parking: filters['parking'],
-    );
-
+  void _debounceRefresh() {
     _debounce?.cancel();
-
     _debounce = Timer(const Duration(milliseconds: 600), () {
       refreshProperties();
     });

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:snaprent/core/controllers/explore_controller.dart';
 import 'package:snaprent/core/extensions.dart';
 import 'package:snaprent/core/models/enums/property_type.dart';
-import 'package:snaprent/core/models/home_state/property.dart';
+import 'package:snaprent/core/models/property/property.dart';
 import 'package:snaprent/core/routes_config/go_router.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
 
@@ -46,7 +46,7 @@ class _ExploreDrawerState extends ConsumerState<ExploreDrawer> {
     }
   }
 
-  (IconData, String) _getPropertyTypeDetails(PropertyType type) {
+  (IconData, String) _getPropertyTypeDetails(String type) {
     final typeName = type.toString().split('.').last;
     final capitalizedName = typeName[0].toUpperCase() + typeName.substring(1);
 
@@ -249,7 +249,7 @@ class _ExploreDrawerState extends ConsumerState<ExploreDrawer> {
 
           // --- Rent Details ---
           Text(
-            "${property.rentAmount ?? 'N/A'} ${property.currency ?? ''} / ${property.paymentFrequency ?? ''}",
+            "${property.amount ?? 'N/A'} ${property.currency ?? ''} / ${property.paymentFrequency ?? ''}",
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,

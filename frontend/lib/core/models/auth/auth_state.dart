@@ -4,14 +4,12 @@ class AuthState {
   final String accessToken;
   final String refreshToken;
   final DateTime expiresAt;
-  final int availableToken;
   final String userId;
   final User? user;
 
   AuthState({
     required this.accessToken,
     required this.refreshToken,
-    required this.availableToken,
     required this.expiresAt,
     required this.userId,
     this.user,
@@ -35,7 +33,6 @@ class AuthState {
   }) {
     return AuthState(
       accessToken: accessToken ?? this.accessToken,
-      availableToken: availableToken ?? this.availableToken,
       refreshToken: refreshToken ?? this.refreshToken,
       expiresAt: expiresAt ?? this.expiresAt,
       userId: userId ?? this.userId,
@@ -46,7 +43,6 @@ class AuthState {
   Map<String, dynamic> toJson() => {
     'accessToken': accessToken,
     'refreshToken': refreshToken,
-    'availableToken': availableToken,
     'expiresAt': expiresAt.toIso8601String(),
     'userId': userId,
     'user': user?.toJson(),
@@ -55,7 +51,6 @@ class AuthState {
   factory AuthState.fromJson(Map<String, dynamic> json) {
     return AuthState(
       accessToken: json['accessToken'] as String,
-      availableToken: json['availableToken'] as int,
       refreshToken: json['refreshToken'] as String,
       expiresAt: DateTime.parse(json['expiresAt'] as String),
       userId: json['userId'] as String,

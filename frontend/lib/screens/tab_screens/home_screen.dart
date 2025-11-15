@@ -3,9 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:snaprent/core/constant.dart';
 import 'package:snaprent/core/controllers/home_controller.dart';
-import 'package:snaprent/core/mock_data.dart';
 import 'package:snaprent/core/providers/auth_provider.dart';
 import 'package:snaprent/core/services/banner_ads_service.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
@@ -13,8 +11,7 @@ import 'package:snaprent/screens/tab_screens/home_widget/home_filter_drawer_widg
 import 'package:snaprent/screens/tab_screens/home_widget/home_property_card.dart';
 import 'package:snaprent/screens/tab_screens/home_widget/home_profile_drawer_widget.dart';
 import 'package:snaprent/screens/tab_screens/home_widget/home_nearby_widget.dart';
-import 'package:snaprent/screens/tab_screens/home_widget/nearby_placeholder_widget.dart';
-import 'package:snaprent/widgets/search_bar_widget.dart';
+import 'package:snaprent/screens/tab_screens/home_widget/home_search_drawer_widget.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -82,7 +79,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Stack(
       children: [
         Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.only(top: 20, left: 8, right: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -104,7 +101,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            state.selectedLocation ?? '${l10n.selectCity}',
+                            '${l10n.selectCity}',
                             style: const TextStyle(
                               color: Colors.black,
                               fontSize: 14,
@@ -119,151 +116,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ],
                       ),
                     ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => showSettingsDrawer(context, ref),
-                      child: userAsyncData.when(
-                        data: (userState) {
-                          final user = userState?.user;
-                          if (user != null) {
-                            return CircleAvatar(
-                              radius: 14,
-                              backgroundImage: (user.image?.isNotEmpty == true)
-                                  ? NetworkImage(user.image as String)
-                                  : const AssetImage(
-                                          'assets/test/profile_pic.jpg',
-                                        )
-                                        as ImageProvider,
-                            );
-                          }
-                          return const Icon(Icons.person, color: Colors.indigo);
-                        },
-                        loading: () => const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                    Row(
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => showSearchDrawer(context, ref),
+                          child: const Icon(
+                            Icons.search_outlined,
+                            color: Colors.indigo,
+                          ),
                         ),
-                        error: (error, stack) =>
-                            const Icon(Icons.person, color: Colors.indigo),
-                      ),
+                        const SizedBox(width: 20),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => showSettingsDrawer(context, ref),
+                          child: userAsyncData.when(
+                            data: (userState) {
+                              final user = userState?.user;
+                              if (user != null) {
+                                return CircleAvatar(
+                                  radius: 14,
+                                  backgroundImage:
+                                      (user.image?.isNotEmpty == true)
+                                      ? NetworkImage(user.image as String)
+                                      : const AssetImage(
+                                              'assets/test/profile_pic.jpg',
+                                            )
+                                            as ImageProvider,
+                                );
+                              }
+                              return const Icon(
+                                Icons.person,
+                                color: Colors.indigo,
+                              );
+                            },
+                            loading: () => const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            error: (error, stack) =>
+                                const Icon(Icons.person, color: Colors.indigo),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 75,
-                    child: CustomSearchBar(
-                      hintText: '${l10n.searchProperties}',
-                      onChanged: (value) => notifier.setSearchQuery(value),
-                      onSubmitted: (value) => notifier.setSearchQuery(value),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 20,
-                    child: MenuAnchor(
-                      menuChildren: [
-                        MenuItemButton(
-                          onPressed: () =>
-                              notifier.setSelectedPropertyType(null),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.filter_alt,
-                                color: Colors.indigo,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                l10n.any,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        ...propertyTypes.map((type) {
-                          return MenuItemButton(
-                            onPressed: () {
-                              notifier.setSelectedPropertyType(
-                                type["name"].toString(),
-                              );
-                            },
-                            child: Row(
-                              children: [
-                                Icon(type["icon"], color: Colors.indigo),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    getLocalizedPropertyType(
-                                      l10n,
-                                      type["name"].toString(),
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                      ],
-                      builder: (context, controller, child) {
-                        return Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.15),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: IconButton(
-                            onPressed: () {
-                              if (controller.isOpen) {
-                                controller.close();
-                              } else {
-                                controller.open();
-                              }
-                            },
-                            icon: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  state.selectedPropertyType != null
-                                      ? propertyTypes.firstWhere(
-                                          (type) =>
-                                              type["name"] ==
-                                              state.selectedPropertyType,
-                                          orElse: () => {
-                                            "icon": Icons.filter_alt,
-                                          },
-                                        )["icon"]
-                                      : Icons.filter_alt,
-                                  color: Colors.indigo,
-                                ),
-                                const Icon(
-                                  Icons.arrow_drop_down,
-                                  color: Colors.indigo,
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 16),
 
               Expanded(
                 child: RefreshIndicator(
@@ -272,27 +173,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     controller: _scrollController,
                     slivers: [
                       SliverToBoxAdapter(
-                        child:
-                            state.stories.isNotEmpty ||
-                                (state.isLoading && state.stories.isEmpty)
-                            ? NearbySection(
-                                stories: state.stories,
-                                isLoading:
-                                    state.isLoading && state.stories.isEmpty,
-                              )
-                            : const NearbySectionPlaceholder(),
-                      ),
-                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
-                      SliverToBoxAdapter(
-                        child: Text(
-                          l10n.recommendedForYou,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.indigo,
-                          ),
+                        child: NearbyPropertiesWidget(
+                          properties: state.nearbyProperties,
                         ),
                       ),
+                      // const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                      // SliverToBoxAdapter(
+                      //   child: Text(
+                      //     l10n.recommendedForYou,
+                      //     style: const TextStyle(
+                      //       fontSize: 18,
+                      //       fontWeight: FontWeight.bold,
+                      //       color: Colors.indigo,
+                      //     ),
+                      //   ),
+                      // ),
                       const SliverToBoxAdapter(child: SizedBox(height: 2)),
                       SliverList(
                         delegate: SliverChildBuilderDelegate(
@@ -327,26 +222,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             if (index < state.properties.length) {
                               final property = state.properties[index];
 
-                              final String imageUrl =
-                                  property.images != null &&
-                                      property.images!.isNotEmpty
-                                  ? property.images!.first
-                                  : 'https://placehold.co/600x400/D0D0D0/444444?text=No+Image';
-
-                              return PropertyCard(
-                                image: imageUrl,
-                                type: property.type.name,
-                                propertyId: property.id,
-                                rentAmount: property.rentAmount ?? 0,
-                                size: property.size ?? 'N/A',
-                                title: property.title,
-                                currency: property.currency ?? 'KD',
-                                paymentFrequency:
-                                    property.paymentFrequency ?? 'monthly',
-                                description: property.description ?? '',
-                                averageRating: property.averageRating ?? 0.0,
-                                hasViewed: property.hasViewed ?? false,
-                              );
+                              return PropertyCard(property: property);
                             } else if (state.isFetchingMore) {
                               return const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 16),

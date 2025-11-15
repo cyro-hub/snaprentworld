@@ -72,7 +72,6 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState?>> {
 
       final userModel = User.fromJson(userJson);
       final authState = AuthState(
-        availableToken: tokens['availableToken'],
         accessToken: tokens['accessToken'],
         refreshToken: tokens['refreshToken'],
         expiresAt: expiresAt,
@@ -117,7 +116,6 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState?>> {
 
       final userModel = User.fromJson(userJson);
       final authState = AuthState(
-        availableToken: tokens['availableToken'],
         accessToken: tokens['accessToken'],
         refreshToken: tokens['refreshToken'],
         expiresAt: expiresAt,
@@ -174,7 +172,6 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState?>> {
       final expiresAt = parseExpiry(expiresIn);
       final userModel = User.fromJson(userJson);
       final authState = AuthState(
-        availableToken: tokens['availableToken'],
         accessToken: tokens['accessToken'],
         refreshToken: tokens['refreshToken'],
         expiresAt: expiresAt,

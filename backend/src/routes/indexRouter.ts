@@ -7,6 +7,7 @@ import UserRouter from "./userRouter";
 import AuthController from "../controllers/authController";
 import ReelsRouter from "./propertyReelsRouter";
 import TokenRouter from "./tokenRouter";
+import PropertyTypeRouter from "./propertyTypeRouter";
 
 @injectable()
 export default class AppRouter {
@@ -19,6 +20,7 @@ export default class AppRouter {
     private tokenRouter: TokenRouter,
     private rateLimiter: RateLimiterService,
     private userRouter: UserRouter,
+    private propertyTypeRouter: PropertyTypeRouter,
     private authController: AuthController
   ) {
     this.appRouter = Router();
@@ -31,7 +33,19 @@ export default class AppRouter {
       this.rateLimiter.searchLimiter,
       this.propertyRouter.propertyRouter
     );
-    this.appRouter.use("/reels", this.reelsRouter.reelsRouter);
+
+    this.appRouter.use(
+      "/reels",
+      this.rateLimiter.searchLimiter,
+      this.reelsRouter.reelsRouter
+    );
+
+    this.appRouter.use(
+      "/property-types",
+      this.rateLimiter.searchLimiter,
+      this.propertyTypeRouter.router
+    );
+
     this.appRouter.use(
       "/auth",
       this.rateLimiter.loginLimiter,

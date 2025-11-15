@@ -205,6 +205,13 @@ export default class AuthController {
         user.refreshToken = refreshToken;
         await user.save({ session });
 
+        console.log({
+          accessToken,
+          refreshToken,
+          tokenType: "Bearer",
+          expiresIn: this.jwt.accessTokenExpiry,
+        });
+
         return this.responseManager
           .auth(
             "Login successful",

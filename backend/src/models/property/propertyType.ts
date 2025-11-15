@@ -16,10 +16,14 @@ export interface PropertyTypeDocument extends Document {
 
 const PropertySubTypeSchema = new Schema<PropertySubType>(
   {
+    _id: {
+      type: Schema.Types.ObjectId,
+      default: () => new mongoose.Types.ObjectId(),
+    },
     name: { type: String, required: true, trim: true },
     active: { type: Boolean, default: true },
   },
-  { _id: true }
+  { _id: false }
 );
 
 const PropertyTypeSchema = new Schema<PropertyTypeDocument>(
@@ -31,17 +35,18 @@ const PropertyTypeSchema = new Schema<PropertyTypeDocument>(
   { timestamps: true }
 );
 
-PropertyTypeSchema.index({ name: 1 });
-
+// 🧩 Prevent duplicate subtype names
 PropertyTypeSchema.pre<PropertyTypeDocument>("save", function (next) {
-  const names = this.subtypes.map((s) => s.name.toLowerCase());
-  const unique = new Set(names);
-  if (names.length !== unique.size) {
+  const names = this.subtypes.map((s) => s.name.toLowerCase().trim());
+  const uniqueNames = new Set(names);
+
+  if (names.length !== uniqueNames.size) {
     return next(new Error("Duplicate subtype names are not allowed."));
   }
+
   next();
 });
 
 export const PropertyTypeModel: Model<PropertyTypeDocument> =
   mongoose.models.PropertyType ||
-  mongoose.model<PropertyTypeDocument>("PropertyType", PropertyTypeSchema);
+  mongoose.model<PropertyTypeDocument>("Property_type", PropertyTypeSchema);

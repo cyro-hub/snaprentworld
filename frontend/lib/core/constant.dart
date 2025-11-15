@@ -123,3 +123,12 @@ String getLocalizedStatus(AppLocalizations l10n, String key) {
       return key;
   }
 }
+
+String formatDistance(double distanceInMeters) {
+  if (distanceInMeters >= 800) {
+    double distanceInKm = distanceInMeters / 1000;
+    return "${distanceInKm.toStringAsFixed(1)} km";
+  } else {
+    return "${distanceInMeters.toStringAsFixed(0)} m";
+  }
+}

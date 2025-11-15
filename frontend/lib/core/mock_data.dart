@@ -2,58 +2,87 @@ import 'package:flutter/material.dart';
 
 final Map<String, dynamic> sampleProperty = {
   "userId": "64f7b2c9a1234567890abcde",
-  // "title": "Modern Studio in Molyko",
-  // "description":
-  //     "A fully tiled studio with great lighting, close to public transport and shops.",
-  // "images": [
-  //   "https://example.com/images/property1.jpg",
-  //   "https://example.com/images/property2.jpg",
-  // ],
-  // "videos": ["https://example.com/videos/property-tour.mp4"],
+  "title": "Modern Studio in Molyko",
+  "description":
+      "A fully tiled studio with great lighting, close to public transport and shops.",
+  "images": [
+    "https://example.com/images/property1.jpg",
+    "https://example.com/images/property2.jpg",
+  ],
+  "videos": ["https://example.com/videos/property-tour.mp4"],
+
+  // 📍 Location details
   "location": {
-    // "type": "Point",
-    // "coordinates": [9.7064, 4.1550], // [longitude, latitude]
-    // "country": "Cameroon",
-    // "city": "Buea",
-    // "block": "Block A",
-    // "street": "Molyko Street",
-    // "landmark": "Near UB Junction",
+    "type": "Point",
+    "coordinates": [9.7064, 4.1550], // [longitude, latitude]
+    "country": "Cameroon",
+    "city": "Buea",
+    "block": "Block A",
+    "street": "Molyko Street",
+    "landmark": "Near UB Junction",
   },
-  // "type": "apartment",
-  // "floorLevel": 2,
-  // "size": "45 sqm",
-  // "rentAmount": 120000,
-  // "currency": "XAF",
-  // "paymentFrequency": "monthly",
-  // "securityDeposit": 60000,
+
+  // 🏷️ Property Classification
+  "category": "rent", // could be 'rent' or 'sale'
+  "propertyType":
+      "apartment", // could be apartment, duplex, studio, villa, land, etc.
+  "status": "available", // available, occupied, sold, pending, etc.
+  // 📏 Physical details
+  "floorLevel": 2,
+  "size": "45 sqm",
+  "bedrooms": 1,
+  "bathrooms": 1,
+  "livingRooms": 1,
+  "balconies": 1,
+  "yearBuilt": 2020,
+
+  // 💰 Financial details
+  "rentAmount": 120000,
+  "currency": "XAF",
+  "paymentFrequency": "monthly",
+  "securityDeposit": 60000,
+  "negotiable": true, // if the price is negotiable
+  // 🧰 Amenities
   "amenities": {
-    // "toilet": "private",
-    // "bathroom": "private",
-    // "kitchen": "private",
-    // "meterType": "prepaid",
-    // "furnished": true,
-    // "waterAvailable": true,
-    // "electricity": true,
-    // "internet": true,
-    // "parking": true,
-    // "balcony": true,
-    // "ceilingFan": true,
-    // "tiledFloor": true,
+    "toilet": "private",
+    "bathroom": "private",
+    "kitchen": "private",
+    "meterType": "prepaid",
+    "furnished": true,
+    "waterAvailable": true,
+    "electricity": true,
+    "internet": true,
+    "parking": true,
+    "balcony": true,
+    "ceilingFan": true,
+    "tiledFloor": true,
+    "airConditioning": false,
   },
+
+  // 📜 Rules & Restrictions
   "houseRules": {
-    // "smokingAllowed": false,
-    // "petsAllowed": true,
-    // "quietHours": "10PM - 6AM",
-    // "visitorsAllowed": true,
+    "smokingAllowed": false,
+    "petsAllowed": true,
+    "quietHours": "10PM - 6AM",
+    "visitorsAllowed": true,
   },
+
+  // 📞 Contact Information
   "contact": {
     "phone": "+237670000000",
     "whatsapp": "+237680000000",
     "agentName": "Mr. John Doe",
+    "agencyName": "Bongsco Property Agency",
   },
+
+  // 📈 Analytics
   "viewCount": 25,
-  "status": true,
+  "featured": false, // highlight in search results
+  "likes": 5,
+
+  // 📅 Metadata
   "createdAt": DateTime.now().toIso8601String(),
+  "updatedAt": DateTime.now().toIso8601String(),
   "expiresAt": DateTime.now().add(Duration(days: 30)).toIso8601String(),
 };
 

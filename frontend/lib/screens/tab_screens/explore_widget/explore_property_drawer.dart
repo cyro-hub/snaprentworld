@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:snaprent/core/controllers/explore_controller.dart';
 import 'package:snaprent/core/extensions.dart';
-import 'package:snaprent/core/models/enums/property_type.dart';
 import 'package:snaprent/core/models/property/property.dart';
 import 'package:snaprent/core/routes_config/go_router.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
@@ -43,32 +42,6 @@ class _ExploreDrawerState extends ConsumerState<ExploreDrawer> {
         _isLoading = false;
         _hasError = exploreProperty == null;
       });
-    }
-  }
-
-  (IconData, String) _getPropertyTypeDetails(String type) {
-    final typeName = type.toString().split('.').last;
-    final capitalizedName = typeName[0].toUpperCase() + typeName.substring(1);
-
-    switch (type) {
-      case PropertyType.apartment:
-        return (Icons.apartment, capitalizedName);
-      case PropertyType.house:
-        return (Icons.house, capitalizedName);
-      case PropertyType.studio:
-        return (Icons.meeting_room, capitalizedName);
-      case PropertyType.office:
-        return (Icons.business, capitalizedName);
-      case PropertyType.shop:
-        return (Icons.store, capitalizedName);
-      case PropertyType.land:
-        return (Icons.landscape, capitalizedName);
-      case PropertyType.duplex:
-        return (Icons.villa, capitalizedName);
-      case PropertyType.villa:
-        return (Icons.home_work, capitalizedName);
-      default:
-        return (Icons.home, capitalizedName);
     }
   }
 
@@ -191,7 +164,6 @@ class _ExploreDrawerState extends ConsumerState<ExploreDrawer> {
   /// Success state
   Widget _buildPropertyDetails() {
     final property = _property!;
-    final propertyTypeDetails = _getPropertyTypeDetails(property.type);
     final router = ref.read(goRouterProvider);
     final l10n = AppLocalizations.of(context)!;
 
@@ -244,6 +216,10 @@ class _ExploreDrawerState extends ConsumerState<ExploreDrawer> {
                 ),
             ],
           ),
+
+          const SizedBox(height: 12),
+
+          propertyStatusDisplay(property.status),
 
           const SizedBox(height: 12),
 
@@ -305,18 +281,12 @@ class _ExploreDrawerState extends ConsumerState<ExploreDrawer> {
                     l10n.size,
                     property.size!.toSqm(),
                   ),
-                _buildDetailItem(
-                  propertyTypeDetails.$1,
-                  l10n.propertyType,
-                  propertyTypeDetails.$2,
-                ),
               ],
             ),
           ),
 
           const SizedBox(height: 24),
 
-          // --- Description ---
           if (property.description != null && property.description!.isNotEmpty)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,3 +372,44 @@ void showExploreDrawer(BuildContext context, String propertyId) {
     },
   );
 }
+
+Widget propertyStatusDisplay(String status) => Row(
+  children: [
+    if (status == "available") ...[
+      const Icon(Icons.check_circle_outline, color: Colors.green),
+      const SizedBox(width: 8),
+      const Text(
+        "Available",
+        style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+      ),
+    ] else if (status == "occupied") ...[
+      const Icon(Icons.remove_circle_outline, color: Colors.red),
+      const SizedBox(width: 8),
+      const Text(
+        "Occupied",
+        style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+      ),
+    ] else if (status == "sold") ...[
+      const Icon(Icons.sell_outlined, color: Colors.blue),
+      const SizedBox(width: 8),
+      const Text(
+        "Sold",
+        style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
+      ),
+    ] else if (status == "pending") ...[
+      const Icon(Icons.pending_actions, color: Colors.orange),
+      const SizedBox(width: 8),
+      const Text(
+        "Pending",
+        style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold),
+      ),
+    ] else ...[
+      const Icon(Icons.help_outline, color: Colors.grey),
+      const SizedBox(width: 8),
+      const Text(
+        "Unknown",
+        style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+      ),
+    ],
+  ],
+);

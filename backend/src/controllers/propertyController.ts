@@ -149,11 +149,8 @@ export default class PropertyController {
         userId,
       };
 
-      if (typeof query.typeId === "string") {
-        query.typeId = query.typeId.split(",");
-      }
-      if (typeof query.subTypeId === "string") {
-        query.subTypeId = query.subTypeId.split(",");
+      if (typeof query.subTypes === "string") {
+        query.subTypes = query.subTypes.split(",");
       }
 
       const booleanKeys = [
@@ -190,12 +187,11 @@ export default class PropertyController {
   );
 
   searchPropertiesWithGeospatial = this.asyncHandler.handler(
-    async (req: Request, res: Response, next: NextFunction) => {
-      const { lon, lat, search, propertyType } = req.query;
+    async (req: Request, res: Response) => {
+      const { lon, lat, searchQuery, subTypes, proximity } = req.query;
 
       const userId = (req.user as any)?._id;
-
-      const ip = req?.ip;
+      const ip = req.ip;
 
       const longitude = lon ? parseFloat(lon as string) : undefined;
       const latitude = lat ? parseFloat(lat as string) : undefined;
@@ -206,12 +202,19 @@ export default class PropertyController {
           .send(res, 400);
       }
 
+      let parsedSubTypes: string[] | undefined = undefined;
+
+      if (typeof subTypes === "string" && subTypes.trim() !== "") {
+        parsedSubTypes = subTypes.split(",").map((i) => i.trim());
+      }
+
       const results = await this.propertyService.searchPropertiesWithGeospatial(
         {
           lng: longitude,
           lat: latitude,
-          searchQuery: search as string | undefined,
-          propertyType: propertyType as string | undefined,
+          searchQuery: searchQuery as string | undefined,
+          maxDistanceInMeters: proximity ? Number(proximity) : undefined,
+          subTypes: parsedSubTypes,
           userId,
           ip,
         }

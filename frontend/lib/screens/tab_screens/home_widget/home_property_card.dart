@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:snaprent/core/constant.dart';
 import 'package:snaprent/core/models/property/property.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
 
-class PropertyCard extends StatefulWidget {
+import '../../../core/routes_config/go_router.dart';
+
+class PropertyCard extends ConsumerStatefulWidget {
   final Property property;
 
   const PropertyCard({super.key, required this.property});
 
   @override
-  State<PropertyCard> createState() => _PropertyCardState();
+  ConsumerState<PropertyCard> createState() => _PropertyCardState();
 }
 
-class _PropertyCardState extends State<PropertyCard> {
+class _PropertyCardState extends ConsumerState<PropertyCard> {
   bool isFavorite = false;
 
   @override
@@ -58,12 +60,11 @@ class _PropertyCardState extends State<PropertyCard> {
 
     return Card(
       elevation: 4,
-      margin: const EdgeInsets.symmetric(vertical: 12),
+      margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Optimized image with caching and placeholder
           Stack(
             children: [
               ClipRRect(
@@ -119,7 +120,6 @@ class _PropertyCardState extends State<PropertyCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Property Type + Size Row
                 Row(
                   children: [
                     Container(
@@ -218,7 +218,8 @@ class _PropertyCardState extends State<PropertyCard> {
                     ),
                     ElevatedButton(
                       onPressed: () {
-                        context.push('/property/${widget.property.id}');
+                        final router = ref.read(goRouterProvider);
+                        router.push('/property/${widget.property.id}');
                       },
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(

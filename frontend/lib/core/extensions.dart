@@ -10,7 +10,7 @@ extension StringExtension on String {
       (this.length <= maxLength) ? this : '${this.substring(0, maxLength)}...';
 
   String toSqm() {
-    final numValue = num.tryParse(this) ?? 0;
+    final numValue = this ?? 0;
     return '$numValue m²';
   }
 }

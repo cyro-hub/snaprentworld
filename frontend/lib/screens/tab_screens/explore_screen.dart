@@ -5,8 +5,8 @@ import 'package:snaprent/core/controllers/explore_controller.dart';
 import 'package:snaprent/core/controllers/home_controller.dart';
 import 'package:snaprent/core/providers/location_provider.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:snaprent/screens/tab_screens/explore_widget/Search_and_filter_bar.dart';
 import 'package:snaprent/screens/tab_screens/explore_widget/explore_property_drawer.dart';
+import 'package:snaprent/screens/tab_screens/explore_widget/explore_property_header.dart';
 
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
@@ -153,7 +153,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     CameraUpdate.newLatLngZoom(pos, 16),
                   );
                   exploreController.searchProperties(
-                    center: pos,
+                    // center: pos,
                     onMarkerTap: onMarkerTap,
                   );
                 }
@@ -161,11 +161,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ),
           ),
 
-          ExploreSearchAndFilterBar(
-            exploreController: exploreController,
-            exploreState: exploreState,
-            onMarkerTap: onMarkerTap,
-          ),
+          ExploreHeaderBar(onMarkerTap: onMarkerTap),
 
           if (exploreState.isLoading)
             Positioned.fill(

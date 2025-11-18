@@ -1,40 +1,31 @@
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:snaprent/core/models/explore_state/property.dart';
+import 'package:snaprent/core/models/explore_state/explore_property_filter.dart';
+import 'package:snaprent/core/models/property/property.dart';
 
 class ExploreState {
   final bool isLoading;
   final Set<Marker> propertyMarkers;
-  final String? selectedPropertyType;
-  final String? searchQuery;
+  final ExplorePropertyFilter filter;
   final List<Property> properties;
 
-  ExploreState({
+  const ExploreState({
     this.isLoading = false,
     this.propertyMarkers = const {},
-    this.selectedPropertyType,
-    this.searchQuery,
+    this.filter = const ExplorePropertyFilter(),
     this.properties = const [],
   });
 
   ExploreState copyWith({
     bool? isLoading,
     Set<Marker>? propertyMarkers,
-    Object? selectedPropertyType = _unset,
-    Object? searchQuery = _unset,
+    ExplorePropertyFilter? filter,
     List<Property>? properties,
   }) {
     return ExploreState(
       isLoading: isLoading ?? this.isLoading,
       propertyMarkers: propertyMarkers ?? this.propertyMarkers,
-      selectedPropertyType: selectedPropertyType == _unset
-          ? this.selectedPropertyType
-          : selectedPropertyType as String?,
-      searchQuery: searchQuery == _unset
-          ? this.searchQuery
-          : searchQuery as String?,
+      filter: filter ?? this.filter,
       properties: properties ?? this.properties,
     );
   }
 }
-
-const _unset = Object();

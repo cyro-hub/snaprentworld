@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:snaprent/core/countries.dart';
 import 'package:snaprent/core/providers/location_provider.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
-import 'package:snaprent/widgets/input_widget.dart';
 
 class LocationGateScreen extends ConsumerStatefulWidget {
   const LocationGateScreen({super.key});

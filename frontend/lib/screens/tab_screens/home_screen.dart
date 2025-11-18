@@ -4,14 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:snaprent/core/controllers/home_controller.dart';
-import 'package:snaprent/core/providers/auth_provider.dart';
 import 'package:snaprent/core/services/banner_ads_service.dart';
-import 'package:snaprent/l10n/app_localizations.dart';
-import 'package:snaprent/screens/tab_screens/home_widget/home_filter_drawer_widget.dart';
+import 'package:snaprent/screens/tab_screens/home_widget/home_header_widget.dart';
 import 'package:snaprent/screens/tab_screens/home_widget/home_property_card.dart';
-import 'package:snaprent/screens/tab_screens/home_widget/home_profile_drawer_widget.dart';
 import 'package:snaprent/screens/tab_screens/home_widget/home_nearby_widget.dart';
-import 'package:snaprent/screens/tab_screens/home_widget/home_search_drawer_widget.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -72,100 +68,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(homeControllerProvider);
     final notifier = ref.read(homeControllerProvider.notifier);
-    final l10n = AppLocalizations.of(context)!;
-
-    final userAsyncData = ref.watch(authProvider);
 
     return Stack(
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 20, left: 8, right: 8),
+          padding: const EdgeInsets.only(left: 8, right: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => showFilterDrawer(context, ref),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.location_on,
-                            size: 16,
-                            color: Colors.indigo,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${l10n.selectCity}',
-                            style: const TextStyle(
-                              color: Colors.black,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.keyboard_arrow_down,
-                            size: 28,
-                            color: Colors.indigo,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => showSearchDrawer(context, ref),
-                          child: const Icon(
-                            Icons.search_outlined,
-                            color: Colors.indigo,
-                          ),
-                        ),
-                        const SizedBox(width: 20),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => showSettingsDrawer(context, ref),
-                          child: userAsyncData.when(
-                            data: (userState) {
-                              final user = userState?.user;
-                              if (user != null) {
-                                return CircleAvatar(
-                                  radius: 14,
-                                  backgroundImage:
-                                      (user.image?.isNotEmpty == true)
-                                      ? NetworkImage(user.image as String)
-                                      : const AssetImage(
-                                              'assets/test/profile_pic.jpg',
-                                            )
-                                            as ImageProvider,
-                                );
-                              }
-                              return const Icon(
-                                Icons.person,
-                                color: Colors.indigo,
-                              );
-                            },
-                            loading: () => const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            error: (error, stack) =>
-                                const Icon(Icons.person, color: Colors.indigo),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
+              const HomeHeaderBar(),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: notifier.refreshProperties,
@@ -177,17 +88,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           properties: state.nearbyProperties,
                         ),
                       ),
-                      // const SliverToBoxAdapter(child: SizedBox(height: 12)),
-                      // SliverToBoxAdapter(
-                      //   child: Text(
-                      //     l10n.recommendedForYou,
-                      //     style: const TextStyle(
-                      //       fontSize: 18,
-                      //       fontWeight: FontWeight.bold,
-                      //       color: Colors.indigo,
-                      //     ),
-                      //   ),
-                      // ),
+
                       const SliverToBoxAdapter(child: SizedBox(height: 2)),
                       SliverList(
                         delegate: SliverChildBuilderDelegate(

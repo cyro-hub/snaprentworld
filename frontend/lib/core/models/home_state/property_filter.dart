@@ -1,21 +1,16 @@
 class PropertyFilter {
-  // 🏷️ Basic property info
   final String? searchQuery;
   final String? selectedCity;
-  final String? category; // "rent" or "sale"
+  final String? category;
 
-  // 🏠 Property type filters (multiple selection supported)
-  final List<String>? selectedPropertyTypes;
-  final List<String>? selectedSubTypes;
+  final Set<String>? types;
 
-  // 💰 Price and payment
   final double? minRent;
   final double? maxRent;
   final String? currency;
   final String? paymentFrequency; // daily, weekly, monthly, yearly
   final bool? negotiable;
 
-  // 🛏️ Property details
   final int? bedrooms;
   final int? bathrooms;
   final int? livingRooms;
@@ -23,7 +18,6 @@ class PropertyFilter {
   final int? floorLevel;
   final int? yearBuilt;
 
-  // 🧩 Amenities (boolean switches)
   final bool? waterAvailable;
   final bool? electricity;
   final bool? parking;
@@ -35,16 +29,16 @@ class PropertyFilter {
   final bool? tiledFloor;
   final String? meterType;
 
-  // 📅 Metadata
   final DateTime? postedAfter;
   final String? sortBy; // newest, oldest, price_asc, price_desc
+
+  static const _unset = Object();
 
   const PropertyFilter({
     this.searchQuery,
     this.selectedCity,
     this.category,
-    this.selectedPropertyTypes,
-    this.selectedSubTypes,
+    this.types,
     this.minRent,
     this.maxRent,
     this.currency,
@@ -70,80 +64,88 @@ class PropertyFilter {
     this.sortBy,
   });
 
-  // 🧱 copyWith for immutability
   PropertyFilter copyWith({
-    String? searchQuery,
-    String? selectedCity,
-    String? category,
-    List<String>? selectedPropertyTypes,
-    List<String>? selectedSubTypes,
-    double? minRent,
-    double? maxRent,
-    String? currency,
-    String? paymentFrequency,
-    bool? negotiable,
-    int? bedrooms,
-    int? bathrooms,
-    int? livingRooms,
-    int? balconies,
-    int? floorLevel,
-    int? yearBuilt,
-    bool? waterAvailable,
-    bool? electricity,
-    bool? parking,
-    bool? furnished,
-    bool? internet,
-    bool? airConditioning,
-    bool? balcony,
-    bool? ceilingFan,
-    bool? tiledFloor,
-    String? meterType,
-    DateTime? postedAfter,
-    String? sortBy,
+    Object? searchQuery = _unset,
+    Object? selectedCity = _unset,
+    Object? category = _unset,
+    Object? types = _unset,
+    Object? minRent = _unset,
+    Object? maxRent = _unset,
+    Object? currency = _unset,
+    Object? paymentFrequency = _unset,
+    Object? negotiable = _unset,
+    Object? bedrooms = _unset,
+    Object? bathrooms = _unset,
+    Object? livingRooms = _unset,
+    Object? balconies = _unset,
+    Object? floorLevel = _unset,
+    Object? yearBuilt = _unset,
+    Object? waterAvailable = _unset,
+    Object? electricity = _unset,
+    Object? parking = _unset,
+    Object? furnished = _unset,
+    Object? internet = _unset,
+    Object? airConditioning = _unset,
+    Object? balcony = _unset,
+    Object? ceilingFan = _unset,
+    Object? tiledFloor = _unset,
+    Object? meterType = _unset,
+    Object? postedAfter = _unset,
+    Object? sortBy = _unset,
   }) {
     return PropertyFilter(
-      searchQuery: searchQuery ?? this.searchQuery,
-      selectedCity: selectedCity ?? this.selectedCity,
-      category: category ?? this.category,
-      selectedPropertyTypes:
-          selectedPropertyTypes ?? this.selectedPropertyTypes,
-      selectedSubTypes: selectedSubTypes ?? this.selectedSubTypes,
-      minRent: minRent ?? this.minRent,
-      maxRent: maxRent ?? this.maxRent,
-      currency: currency ?? this.currency,
-      paymentFrequency: paymentFrequency ?? this.paymentFrequency,
-      negotiable: negotiable ?? this.negotiable,
-      bedrooms: bedrooms ?? this.bedrooms,
-      bathrooms: bathrooms ?? this.bathrooms,
-      livingRooms: livingRooms ?? this.livingRooms,
-      balconies: balconies ?? this.balconies,
-      floorLevel: floorLevel ?? this.floorLevel,
-      yearBuilt: yearBuilt ?? this.yearBuilt,
-      waterAvailable: waterAvailable ?? this.waterAvailable,
-      electricity: electricity ?? this.electricity,
-      parking: parking ?? this.parking,
-      furnished: furnished ?? this.furnished,
-      internet: internet ?? this.internet,
-      airConditioning: airConditioning ?? this.airConditioning,
-      balcony: balcony ?? this.balcony,
-      ceilingFan: ceilingFan ?? this.ceilingFan,
-      tiledFloor: tiledFloor ?? this.tiledFloor,
-      meterType: meterType ?? this.meterType,
-      postedAfter: postedAfter ?? this.postedAfter,
-      sortBy: sortBy ?? this.sortBy,
+      searchQuery: searchQuery == _unset
+          ? this.searchQuery
+          : searchQuery as String?,
+      selectedCity: selectedCity == _unset
+          ? this.selectedCity
+          : selectedCity as String?,
+      category: category == _unset ? this.category : category as String?,
+      types: types == _unset ? this.types : types as Set<String>?,
+      minRent: minRent == _unset ? this.minRent : (minRent as num?)?.toDouble(),
+      maxRent: maxRent == _unset ? this.maxRent : (maxRent as num?)?.toDouble(),
+      currency: currency == _unset ? this.currency : currency as String?,
+      paymentFrequency: paymentFrequency == _unset
+          ? this.paymentFrequency
+          : paymentFrequency as String?,
+      negotiable: negotiable == _unset ? this.negotiable : negotiable as bool?,
+      bedrooms: bedrooms == _unset ? this.bedrooms : bedrooms as int?,
+      bathrooms: bathrooms == _unset ? this.bathrooms : bathrooms as int?,
+      livingRooms: livingRooms == _unset
+          ? this.livingRooms
+          : livingRooms as int?,
+      balconies: balconies == _unset ? this.balconies : balconies as int?,
+      floorLevel: floorLevel == _unset ? this.floorLevel : floorLevel as int?,
+      yearBuilt: yearBuilt == _unset ? this.yearBuilt : yearBuilt as int?,
+      waterAvailable: waterAvailable == _unset
+          ? this.waterAvailable
+          : waterAvailable as bool?,
+      electricity: electricity == _unset
+          ? this.electricity
+          : electricity as bool?,
+      parking: parking == _unset ? this.parking : parking as bool?,
+      furnished: furnished == _unset ? this.furnished : furnished as bool?,
+      internet: internet == _unset ? this.internet : internet as bool?,
+      airConditioning: airConditioning == _unset
+          ? this.airConditioning
+          : airConditioning as bool?,
+      balcony: balcony == _unset ? this.balcony : balcony as bool?,
+      ceilingFan: ceilingFan == _unset ? this.ceilingFan : ceilingFan as bool?,
+      tiledFloor: tiledFloor == _unset ? this.tiledFloor : tiledFloor as bool?,
+      meterType: meterType == _unset ? this.meterType : meterType as String?,
+      postedAfter: postedAfter == _unset
+          ? this.postedAfter
+          : postedAfter as DateTime?,
+      sortBy: sortBy == _unset ? this.sortBy : sortBy as String?,
     );
   }
 
-  // 🔄 Convert filter to JSON-compatible map
   Map<String, dynamic> toMap() {
     return {
       if (searchQuery != null) 'searchQuery': searchQuery,
       if (selectedCity != null) 'selectedCity': selectedCity,
       if (category != null) 'category': category,
-      if (selectedPropertyTypes != null && selectedPropertyTypes!.isNotEmpty)
-        'selectedPropertyTypes': selectedPropertyTypes,
-      if (selectedSubTypes != null && selectedSubTypes!.isNotEmpty)
-        'selectedSubTypes': selectedSubTypes,
+      if (types != null && types!.isNotEmpty) 'types': types,
       if (minRent != null) 'minRent': minRent,
       if (maxRent != null) 'maxRent': maxRent,
       if (currency != null) 'currency': currency,

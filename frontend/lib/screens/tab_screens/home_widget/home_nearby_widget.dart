@@ -1,18 +1,23 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:snaprent/core/constant.dart';
 import 'package:snaprent/core/models/property/property.dart';
+import 'package:snaprent/core/routes_config/go_router.dart';
+import 'package:timeago/timeago.dart' as timeago;
 
-class NearbyPropertiesWidget extends StatefulWidget {
+class NearbyPropertiesWidget extends ConsumerStatefulWidget {
   final List<Property> properties;
 
   const NearbyPropertiesWidget({super.key, required this.properties});
 
   @override
-  State<NearbyPropertiesWidget> createState() => _NearbyPropertiesWidgetState();
+  ConsumerState<NearbyPropertiesWidget> createState() =>
+      _NearbyPropertiesWidgetState();
 }
 
-class _NearbyPropertiesWidgetState extends State<NearbyPropertiesWidget> {
+class _NearbyPropertiesWidgetState
+    extends ConsumerState<NearbyPropertiesWidget> {
   final PageController _pageController = PageController(viewportFraction: 1.0);
   Timer? _autoScrollTimer;
   int _currentPage = 0;
@@ -54,7 +59,7 @@ class _NearbyPropertiesWidgetState extends State<NearbyPropertiesWidget> {
   Widget build(BuildContext context) {
     if (widget.properties.isEmpty) {
       return SizedBox(
-        height: 240, // Match your PageView height
+        height: 240,
         width: double.infinity,
         child: Container(
           decoration: BoxDecoration(
@@ -148,99 +153,141 @@ class _NearbyPropertiesWidgetState extends State<NearbyPropertiesWidget> {
   }
 
   Widget _buildOverlayCard(Property property) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: Colors.grey.shade200,
-        image: DecorationImage(
-          image: NetworkImage(property.images[0]),
-          fit: BoxFit.cover,
+    return InkWell(
+      onTap: () {
+        final router = ref.read(goRouterProvider);
+        router.push('/property/${property.id}');
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: Colors.grey.shade200,
+          image: DecorationImage(
+            image: NetworkImage(property.images[0]),
+            fit: BoxFit.cover,
+          ),
         ),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withOpacity(0.0),
-                    Colors.black.withOpacity(0.7),
-                  ],
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.0),
+                      Colors.black.withOpacity(0.7),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+            Positioned(
+              right: 16,
+              top: 14,
+              child: Builder(
+                builder: (_) {
+                  final now = DateTime.now();
+                  final difference = now.difference(property.createdAt);
 
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 14,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  property.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    height: 1.2,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                  final bool isNew = difference.inMinutes < 60;
 
-                const SizedBox(height: 6),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    property.subType ?? "",
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
                     ),
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      "${property.currency} ${property.amount}",
+                    decoration: BoxDecoration(
+                      color: isNew ? Colors.green : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      isNew
+                          ? "NEW"
+                          : timeago.format(
+                              property.createdAt,
+                              allowFromNow: true,
+                            ),
                       style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green,
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-
-                    Text(
-                      formatDistance(property.distance),
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.85),
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    property.title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                      height: 1.2,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      property.subType ?? "",
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "${property.currency} ${property.amount}",
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
+
+                      Text(
+                        formatDistance(property.distance),
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.85),
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

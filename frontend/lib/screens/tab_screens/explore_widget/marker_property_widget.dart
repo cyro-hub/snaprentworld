@@ -3,7 +3,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
-Future<BitmapDescriptor> getCustomMarkerIcon(IconData iconData) async {
+Future<BitmapDescriptor> getCustomMarkerIcon({
+  IconData iconData = Icons.home,
+}) async {
   final ui.PictureRecorder pictureRecorder = ui.PictureRecorder();
   final Canvas canvas = Canvas(pictureRecorder);
 

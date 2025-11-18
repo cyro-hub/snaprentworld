@@ -211,20 +211,63 @@ export class PropertyServices extends Services<PropertyDocument> {
     });
   };
 
-  public getProperty = async (_id: string, userId?: string, ip?: string) => {
+  public getProperty = async (_id: string) => {
     this.validateObjectId(_id);
 
     const propertyId = new mongoose.Types.ObjectId(_id);
 
-    const property = await Property.findOne({
-      _id: propertyId,
-    }).lean();
+    const pipeline = [
+      { $match: { _id: propertyId } },
 
-    if (!property) return null;
+      {
+        $lookup: {
+          from: "property_types",
+          localField: "typeId",
+          foreignField: "_id",
+          as: "typeInfo",
+        },
+      },
+      {
+        $unwind: { path: "$typeInfo", preserveNullAndEmptyArrays: true },
+      },
 
-    return {
-      ...property,
-    };
+      {
+        $addFields: {
+          type: { $ifNull: ["$typeInfo.name", "N/A"] },
+          subType: {
+            $let: {
+              vars: {
+                matchedSub: {
+                  $first: {
+                    $filter: {
+                      input: "$typeInfo.subtypes",
+                      as: "sub",
+                      cond: { $eq: ["$$sub._id", "$subTypeId"] },
+                    },
+                  },
+                },
+              },
+              in: { $ifNull: ["$$matchedSub.name", "N/A"] },
+            },
+          },
+        },
+      },
+
+      {
+        $project: {
+          userId: 0,
+          typeInfo: 0,
+          typeId: 0,
+          subTypeId: 0,
+        },
+      },
+    ];
+
+    const result = await Property.aggregate(pipeline);
+
+    if (!result || result.length === 0) return null;
+
+    return result[0];
   };
 
   public getOwnersProperties = async ({
@@ -298,8 +341,7 @@ export class PropertyServices extends Services<PropertyDocument> {
       city?: string;
       country?: string;
       search?: string;
-      typeId?: string[];
-      subTypeId?: string[];
+      subTypes?: string[];
       category?: string; // "rent" or "sale"
       minRent?: number;
       maxRent?: number;
@@ -337,8 +379,7 @@ export class PropertyServices extends Services<PropertyDocument> {
       city,
       country,
       search,
-      typeId,
-      subTypeId,
+      subTypes,
       category,
       minRent,
       maxRent,
@@ -387,14 +428,9 @@ export class PropertyServices extends Services<PropertyDocument> {
     if (paymentFrequency) filters.paymentFrequency = paymentFrequency;
     if (negotiable !== undefined) filters.negotiable = negotiable;
 
-    if (typeId && typeId.length > 0) {
-      const typeIds = typeId.map((id) => new mongoose.Types.ObjectId(id));
-      filters.type = { $in: typeIds };
-    }
-
-    if (subTypeId && subTypeId.length > 0) {
-      const subTypeIds = subTypeId.map((id) => new mongoose.Types.ObjectId(id));
-      filters.subTypeId = { $in: subTypeIds };
+    if (subTypes && subTypes.length > 0) {
+      const subTypeId = subTypes.map((id) => new mongoose.Types.ObjectId(id));
+      filters.subTypeId = { $in: subTypeId };
     }
 
     if (bedrooms) filters.bedrooms = bedrooms;
@@ -448,15 +484,16 @@ export class PropertyServices extends Services<PropertyDocument> {
     }
 
     let sort: Record<string, 1 | -1> = { createdAt: -1 };
+
     switch (sortBy) {
       case "oldest":
         sort = { createdAt: 1 };
         break;
       case "price_asc":
-        sort = { rentAmount: 1 };
+        sort = { amount: 1 };
         break;
       case "price_desc":
-        sort = { rentAmount: -1 };
+        sort = { amount: -1 };
         break;
       default:
         sort = { createdAt: -1 };
@@ -688,6 +725,7 @@ export class PropertyServices extends Services<PropertyDocument> {
   public async searchPropertiesWithGeospatial({
     lng,
     lat,
+    subTypes,
     maxDistanceInMeters = 5000,
     searchQuery,
     propertyType,
@@ -696,6 +734,7 @@ export class PropertyServices extends Services<PropertyDocument> {
   }: {
     lng: number;
     lat: number;
+    subTypes?: string[];
     maxDistanceInMeters?: number;
     searchQuery?: string;
     propertyType?: string;
@@ -713,7 +752,7 @@ export class PropertyServices extends Services<PropertyDocument> {
 
     let reportedIds: string[] = [];
 
-    // Only fetch reported properties if userId or ip exists
+    // Fetch reported properties only when needed
     if (userId || ip) {
       const reports = await PropertyReport.find(
         {
@@ -739,14 +778,24 @@ export class PropertyServices extends Services<PropertyDocument> {
 
     const matchConditions: any[] = [];
 
-    // Exclude reported properties only if we have any
+    // ✅ FIXED: subTypes now correctly added into match conditions
+    if (subTypes && subTypes.length > 0) {
+      const subtypeObjectIds = subTypes.map(
+        (id) => new mongoose.Types.ObjectId(id)
+      );
+      matchConditions.push({
+        subTypeId: { $in: subtypeObjectIds },
+      });
+    }
+
+    // Exclude reported properties
     if (reportedIds.length > 0) {
       matchConditions.push({
         _id: { $nin: reportedIds.map((id) => new mongoose.Types.ObjectId(id)) },
       });
     }
 
-    // Add search query conditions if provided
+    // Search text
     if (searchQuery && searchQuery.trim() !== "") {
       matchConditions.push({
         $or: [
@@ -756,14 +805,14 @@ export class PropertyServices extends Services<PropertyDocument> {
       });
     }
 
-    // Add property type condition if provided
+    // Property type
     if (propertyType && propertyType.trim() !== "") {
       matchConditions.push({
         type: { $regex: `^${propertyType}$`, $options: "i" },
       });
     }
 
-    // Push $match only if we have at least one condition
+    // Add match stage
     if (matchConditions.length > 0) {
       pipeline.push({
         $match:
@@ -773,18 +822,59 @@ export class PropertyServices extends Services<PropertyDocument> {
       });
     }
 
-    // Project fields
+    pipeline.push(
+      {
+        $lookup: {
+          from: "property_types",
+          localField: "typeId",
+          foreignField: "_id",
+          as: "typeInfo",
+        },
+      },
+      {
+        $unwind: {
+          path: "$typeInfo",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $addFields: {
+          type: {
+            $ifNull: ["$typeInfo.name", "N/A"],
+          },
+          subType: {
+            $let: {
+              vars: {
+                matchedSub: {
+                  $first: {
+                    $filter: {
+                      input: "$typeInfo.subtypes",
+                      as: "sub",
+                      cond: {
+                        $eq: ["$$sub._id", "$subTypeId"],
+                      },
+                    },
+                  },
+                },
+              },
+              in: {
+                $ifNull: ["$$matchedSub.name", "N/A"],
+              },
+            },
+          },
+        },
+      }
+    );
+
+    // Projection
     pipeline.push({
       $project: {
         _id: 1,
         title: 1,
-        type: 1,
         description: 1,
-        location: {
-          coordinates: 1,
-          street: "$location.street",
-          landmark: "$location.landmark",
-        },
+        location: 1,
+        images: 1,
+        distance: "$dist.calculated",
       },
     });
 

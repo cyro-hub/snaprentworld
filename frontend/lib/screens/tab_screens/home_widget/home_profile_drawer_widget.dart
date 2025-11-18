@@ -104,6 +104,7 @@ class _ProfileDrawerState extends ConsumerState<ProfileDrawer> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SizedBox(height: 24),
               Align(
                 alignment: Alignment.topRight,
                 child: IconButton(
@@ -111,7 +112,7 @@ class _ProfileDrawerState extends ConsumerState<ProfileDrawer> {
                   onPressed: () => context.pop(),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               Expanded(
                 child: ListView(
                   children: [
@@ -122,7 +123,10 @@ class _ProfileDrawerState extends ConsumerState<ProfileDrawer> {
                           if (v != null && v.isNotEmpty) {
                             await locationNotifier
                                 .fetchAndSaveLocationByCountry(v);
-                            homeNotifier.init();
+
+                            homeNotifier.fetchCities(isNewCountry: false);
+                            homeNotifier.fetchProperties(page: 1);
+                            homeNotifier.fetchNearbyProperties();
                           }
                         },
                         validator: (v) {

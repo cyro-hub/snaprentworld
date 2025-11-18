@@ -1,5 +1,6 @@
 import 'package:snaprent/core/models/home_state/property_filter.dart';
 import 'package:snaprent/core/models/property/property.dart';
+import 'package:snaprent/core/models/property/property_type.dart';
 
 class HomeState {
   final List<String> cities;
@@ -11,9 +12,11 @@ class HomeState {
   final int page;
   final int totalPages;
   final int limit;
-
+  final List<PropertyType> types;
+  static const _unset = Object();
   const HomeState({
     this.cities = const [],
+    this.types = const [],
     this.properties = const [],
     this.nearbyProperties = const [],
     this.filter = const PropertyFilter(),
@@ -23,9 +26,9 @@ class HomeState {
     this.totalPages = 1,
     this.limit = 10,
   });
-
   HomeState copyWith({
-    List<String>? cities,
+    Object? cities = _unset,
+    List<PropertyType>? types,
     List<Property>? properties,
     List<Property>? nearbyProperties,
     PropertyFilter? filter,
@@ -36,7 +39,8 @@ class HomeState {
     int? limit,
   }) {
     return HomeState(
-      cities: cities ?? this.cities,
+      cities: cities == _unset ? this.cities : cities as List<String>,
+      types: types ?? this.types,
       properties: properties ?? this.properties,
       nearbyProperties: nearbyProperties ?? this.nearbyProperties,
       filter: filter ?? this.filter,

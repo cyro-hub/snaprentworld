@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:snaprent/core/controllers/home_controller.dart';
 import 'package:snaprent/core/models/home_state/property_filter.dart';
 import 'package:snaprent/core/models/property/property.dart';
+import 'package:snaprent/core/routes_config/go_router.dart';
 import 'package:snaprent/widgets/btn_widgets/primary_btn.dart';
 
 class SearchDrawer extends ConsumerStatefulWidget {
@@ -62,7 +63,10 @@ class _SearchDrawerState extends ConsumerState<SearchDrawer> {
   }
 
   void _onPropertyTapped(Property property) {
-    Navigator.of(context).pop(_currentFilter);
+    Navigator.of(context).pop();
+    final router = ref.read(goRouterProvider);
+
+    router.push('/property/${property.id}', extra: property);
   }
 
   void _applySearchAndClose() {
@@ -71,10 +75,10 @@ class _SearchDrawerState extends ConsumerState<SearchDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final notifier = ref.read(homeControllerProvider.notifier);
 
     return Container(
-      padding: const EdgeInsets.only(top: 32),
+      padding: const EdgeInsets.only(top: 40, left: 16, right: 16),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.only(
@@ -84,40 +88,33 @@ class _SearchDrawerState extends ConsumerState<SearchDrawer> {
       ),
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: _applySearchAndClose,
-                ),
-                const SizedBox(width: 8),
-
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      hintText: "Search properties...",
-                      border: InputBorder.none,
-                      isDense: true,
-                      suffixIcon: _isSearching
-                          ? IconButton(
-                              icon: const Icon(Icons.clear, size: 20),
-                              onPressed: _clearSearch,
-                            )
-                          : null,
-                    ),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-              ],
+          TextField(
+            controller: _searchController,
+            autofocus: true,
+            maxLines: null,
+            minLines: 1,
+            keyboardType: TextInputType.multiline,
+            decoration: InputDecoration(
+              hintText: "Search properties...",
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+              filled: true,
+              fillColor: Colors.grey[100],
+              prefixIcon: IconButton(
+                icon: const Icon(Icons.arrow_back, size: 24),
+                onPressed: _applySearchAndClose,
+              ),
+              suffixIcon: _isSearching
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, size: 24),
+                      onPressed: _clearSearch,
+                    )
+                  : null,
             ),
           ),
-          const Divider(),
 
           Expanded(
             child: _isLoading
@@ -126,67 +123,102 @@ class _SearchDrawerState extends ConsumerState<SearchDrawer> {
                 ? Center(
                     child: Text(
                       "No results found for '${_searchController.text}'",
-                      style: theme.textTheme.bodyMedium,
+                      style: const TextStyle(fontSize: 16, color: Colors.grey),
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.all(16.0),
                     itemCount: _searchResults.length,
                     separatorBuilder: (context, index) =>
-                        const Divider(height: 1),
+                        const SizedBox(height: 1),
                     itemBuilder: (context, index) {
                       final property = _searchResults[index];
-                      final imageUrl = property.images.isNotEmpty
-                          ? property.images.first
-                          : 'https://via.placeholder.com/60';
 
-                      return ListTile(
-                        onTap: () => _onPropertyTapped(property),
-                        contentPadding: EdgeInsets.zero,
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(8.0),
-                          child: Image.network(
-                            imageUrl,
-                            width: 60,
-                            height: 60,
-                            fit: BoxFit.cover,
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Container(
-                                width: 60,
-                                height: 60,
-                                color: Colors.grey[200],
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.image_outlined,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
-                                  width: 60,
-                                  height: 60,
-                                  color: Colors.grey[200],
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons.image_not_supported_outlined,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                ),
+                      return Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Dismissible(
+                          key: ValueKey(property.id),
+                          direction: DismissDirection.startToEnd,
+                          background: Container(
+                            color: Colors.orange,
+                            alignment: Alignment.centerLeft,
+                            child: const Padding(
+                              padding: EdgeInsetsGeometry.all(16.0),
+                              child: Icon(Icons.delete, color: Colors.white),
+                            ),
                           ),
-                        ),
-                        title: Text(
-                          property.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(property.location.city),
-                        trailing: const Icon(
-                          Icons.arrow_forward_ios,
-                          size: 16,
-                          color: Colors.grey,
+                          onDismissed: (direction) {
+                            if (direction == DismissDirection.startToEnd) {
+                              notifier.removePropertyById(property.id);
+                            }
+                          },
+                          child: GestureDetector(
+                            onTap: () => _onPropertyTapped(property),
+                            child: Card(
+                              elevation: 2,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.all(8),
+                                leading: ClipRRect(
+                                  borderRadius: BorderRadius.circular(8.0),
+                                  child: Image.network(
+                                    property.images.isNotEmpty
+                                        ? property.images.first
+                                        : 'https://via.placeholder.com/60',
+                                    width: 60,
+                                    height: 60,
+                                    fit: BoxFit.cover,
+                                    loadingBuilder:
+                                        (context, child, loadingProgress) {
+                                          if (loadingProgress == null)
+                                            return child;
+                                          return Container(
+                                            width: 60,
+                                            height: 60,
+                                            color: Colors.grey[200],
+                                            child: const Center(
+                                              child: Icon(
+                                                Icons.image_outlined,
+                                                color: Colors.grey,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                    errorBuilder:
+                                        (
+                                          context,
+                                          error,
+                                          stackTrace,
+                                        ) => Container(
+                                          width: 60,
+                                          height: 60,
+                                          color: Colors.grey[200],
+                                          child: const Center(
+                                            child: Icon(
+                                              Icons
+                                                  .image_not_supported_outlined,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
+                                        ),
+                                  ),
+                                ),
+                                title: Text(
+                                  property.title,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                subtitle: Text(property.location.city),
+                                trailing: const Icon(
+                                  Icons.arrow_forward_ios,
+                                  size: 16,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       );
                     },
@@ -195,8 +227,6 @@ class _SearchDrawerState extends ConsumerState<SearchDrawer> {
 
           Padding(
             padding: EdgeInsets.only(
-              left: 16,
-              right: 16,
               bottom: MediaQuery.of(context).padding.bottom + 8,
             ),
             child: PrimaryBtn(onPressed: _applySearchAndClose, text: "Done"),
@@ -207,12 +237,12 @@ class _SearchDrawerState extends ConsumerState<SearchDrawer> {
   }
 }
 
-void showSearchDrawer(BuildContext context, WidgetRef ref) {
+void showHomeSearchDrawer(BuildContext context, WidgetRef ref) {
   final state = ref.watch(homeControllerProvider);
 
   showGeneralDialog(
     context: context,
-    barrierLabel: "Filter Drawer",
+    barrierLabel: "Search Drawer",
     barrierDismissible: true,
     barrierColor: Colors.black.withOpacity(0.4),
     transitionDuration: const Duration(milliseconds: 300),

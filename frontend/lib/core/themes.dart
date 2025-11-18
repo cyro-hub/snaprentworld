@@ -18,7 +18,7 @@ final ThemeData lightTheme = ThemeData(
     elevation: 0,
     backgroundColor: Colors.white,
   ),
-  textTheme: const TextTheme(bodyMedium: TextStyle(color: Colors.black)),
+  textTheme: const TextTheme(bodyMedium: TextStyle(color: Colors.black54)),
 );
 
 final ThemeData darkTheme = ThemeData(

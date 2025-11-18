@@ -64,7 +64,35 @@ export class PropertyTypeServices extends Services<PropertyTypeDocument> {
   }
 
   async getActiveTypes(): Promise<PropertyTypeDocument[]> {
-    return this.model.find({ active: true }).lean();
+    return this.model
+      .aggregate([
+        { $match: { active: true } },
+        {
+          $project: {
+            id: { $toString: "$_id" }, // convert to string
+            _id: 0,
+            name: 1,
+            active: 1,
+            subtypes: {
+              $map: {
+                input: {
+                  $filter: {
+                    input: "$subtypes",
+                    as: "sub",
+                    cond: { $eq: ["$$sub.active", true] },
+                  },
+                },
+                as: "sub",
+                in: {
+                  id: { $toString: "$$sub._id" }, // convert subtype id to string
+                  name: "$$sub.name",
+                },
+              },
+            },
+          },
+        },
+      ])
+      .exec();
   }
 
   async getTypeById(typeId: string): Promise<PropertyTypeDocument | null> {

@@ -42,11 +42,15 @@ class _FilterDrawerState extends ConsumerState<FilterDrawer> {
   }
 
   void _applyFilters() {
+    final notifier = ref.read(homeControllerProvider.notifier);
+    notifier.setFilters(_filter);
     Navigator.of(context).pop(_filter);
   }
 
   void _resetFilters() {
-    Navigator.of(context).pop(const PropertyFilter());
+    final notifier = ref.read(homeControllerProvider.notifier);
+    notifier.setFilters(const PropertyFilter());
+    Navigator.of(context).pop();
   }
 
   Widget _buildNumberInput({
@@ -61,7 +65,13 @@ class _FilterDrawerState extends ConsumerState<FilterDrawer> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(label, style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.black54,
+            ),
+          ),
           Row(
             children: [
               // Minus button
@@ -120,7 +130,7 @@ class _FilterDrawerState extends ConsumerState<FilterDrawer> {
             title,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              color: Colors.black,
+              color: Colors.black54,
             ),
           ),
           Transform.scale(
@@ -158,24 +168,18 @@ class _FilterDrawerState extends ConsumerState<FilterDrawer> {
       child: Column(
         children: [
           // 1. Header & Close Button
+          const SizedBox(height: 24),
+
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text(
-                l10n.propertyFilter,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
               IconButton(
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),
-          const Divider(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
 
           // 2. Filter Content (Scrollable)
           Expanded(
@@ -212,13 +216,20 @@ class _FilterDrawerState extends ConsumerState<FilterDrawer> {
                 const SizedBox(height: 16),
 
                 buildFilterDropdown(
-                  "Rent Price",
+                  "${_filter.category == "rent"
+                      ? "Rent"
+                      : _filter.category == "sale"
+                      ? "Sale"
+                      : ""} Price",
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         "Set your preferred rent range",
-                        style: Theme.of(context).textTheme.titleSmall,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black54,
+                        ),
                       ),
                       const SizedBox(height: 16),
 
@@ -279,10 +290,13 @@ class _FilterDrawerState extends ConsumerState<FilterDrawer> {
                               ),
                               onChanged: (value) {
                                 final parsed = double.tryParse(value);
+
                                 setState(() {
-                                  _filter = _filter.copyWith(
-                                    maxRent: parsed ?? 0,
-                                  );
+                                  if (parsed != null &&
+                                      (_filter.minRent == null ||
+                                          parsed >= _filter.minRent!)) {
+                                    _filter = _filter.copyWith(maxRent: parsed);
+                                  }
                                 });
                               },
                             ),
@@ -617,7 +631,7 @@ class _FilterDrawerState extends ConsumerState<FilterDrawer> {
     return Padding(
       padding: const EdgeInsets.only(top: 16.0, bottom: 8.0),
       child: Text(
-        title.toUpperCase(),
+        title,
         style: TextStyle(
           fontWeight: FontWeight.bold,
           color: Theme.of(context).primaryColor,

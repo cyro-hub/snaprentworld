@@ -13,14 +13,16 @@ import { ReactionType, ReactionTypes } from "../../types/reactionType";
 import { CommentReaction } from "../../models/property/commentReaction";
 import { PropertyReaction } from "../../models/property/propertyReaction";
 import { TokenServices } from "../tokenService";
+import { LocationServices } from "../locationService";
 
 @injectable()
 export class PropertyReelsServices extends PropertyServices {
   constructor(
     transactionManager: TransactionManager,
+    locationService: LocationServices,
     tokenService: TokenServices
   ) {
-    super(transactionManager, tokenService);
+    super(transactionManager, locationService);
   }
 
   async getReels(

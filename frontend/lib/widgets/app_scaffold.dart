@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:snaprent/core/providers/is_loading_provider.dart';
+import 'package:snaprent/screens/loading_screen.dart';
 import 'package:snaprent/widgets/custom_bottom_nav_bar.dart';
 
-class AppScaffold extends StatefulWidget {
+class AppScaffold extends ConsumerStatefulWidget {
   final Widget child;
   final PreferredSizeWidget? appBar;
 
@@ -17,10 +20,10 @@ class AppScaffold extends StatefulWidget {
   const AppScaffold({super.key, required this.child, this.appBar});
 
   @override
-  State<AppScaffold> createState() => _AppScaffoldState();
+  ConsumerState<AppScaffold> createState() => _AppScaffoldState();
 }
 
-class _AppScaffoldState extends State<AppScaffold> {
+class _AppScaffoldState extends ConsumerState<AppScaffold> {
   bool _showNavBar = true;
 
   @override

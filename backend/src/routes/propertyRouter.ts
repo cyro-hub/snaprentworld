@@ -17,13 +17,11 @@ export default class PropertyRouter {
   }
 
   private initRoutes(): void {
-    this.propertyRouter
-      .route("/")
-      .post(
-        this.rateLimiter.loginLimiter,
-        // this.authController.authenticate,
-        this.propertyController.createProperty
-      );
+    this.propertyRouter.route("/").post(
+      this.rateLimiter.loginLimiter,
+      this.authController.authenticate,
+      this.propertyController.createProperty
+    );
 
     this.propertyRouter
       .route("/:_id")
@@ -31,8 +29,8 @@ export default class PropertyRouter {
         this.rateLimiter.loginLimiter,
         this.authController.authenticate,
         this.propertyController.updateProperty
-    );
-    
+      );
+
     this.propertyRouter
       .route("/activate/:_id")
       .put(
@@ -72,10 +70,6 @@ export default class PropertyRouter {
         this.authController.getUserId,
         this.propertyController.searchPropertiesWithGeospatial
       );
-
-    this.propertyRouter
-      .route("/cities")
-      .get(this.propertyController.getUniqueCities);
 
     this.propertyRouter
       .route("/favourite")

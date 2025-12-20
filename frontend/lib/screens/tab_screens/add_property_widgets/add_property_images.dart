@@ -8,9 +8,9 @@ import 'package:snaprent/core/providers/snackbar_provider.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
 
 class AddPropertyImagePage extends ConsumerStatefulWidget {
-  final VoidCallback moveToNext;
+  final VoidCallback onNext;
 
-  const AddPropertyImagePage({required this.moveToNext, super.key});
+  const AddPropertyImagePage({required this.onNext, super.key});
 
   @override
   ConsumerState<AddPropertyImagePage> createState() =>
@@ -220,11 +220,11 @@ class _AddPropertyImagePageState extends ConsumerState<AddPropertyImagePage> {
                 : () async {
                     FocusScope.of(context).unfocus();
                     if (_images.isEmpty) {
-                      widget.moveToNext();
+                      widget.onNext();
                     } else {
                       await notifier.onSubmitFiles(_images);
                       if (mounted) {
-                        widget.moveToNext();
+                        widget.onNext();
                       }
                     }
                   },

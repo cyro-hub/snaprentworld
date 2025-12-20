@@ -3,6 +3,7 @@ import { GeoJSONPoint, GeoJSONPointSchema } from "./schemas/location";
 import { Amenities, AmenitiesSchema } from "./schemas/amenities";
 import { Contact, ContactSchema } from "./schemas/contact";
 import { PropertyTypeModel } from "./propertyType";
+import { HouseRules, HouseRulesSchema } from "./schemas/houseRules";
 
 export type PropertyCategory = "rent" | "sale";
 export type PropertyStatus = "available" | "occupied" | "sold" | "pending";
@@ -18,6 +19,7 @@ export interface PropertyDocument extends Document {
   size: string;
   yearBuilt?: number;
   floorLevel?: number;
+
   bedrooms?: number;
   bathrooms?: number;
   livingRooms?: number;
@@ -27,6 +29,7 @@ export interface PropertyDocument extends Document {
   videos: string[];
 
   location: GeoJSONPoint;
+  locationId: mongoose.Types.ObjectId;
 
   amount: number;
   currency: string;
@@ -37,6 +40,8 @@ export interface PropertyDocument extends Document {
   featured?: boolean;
   amenities?: Amenities;
   contact: Contact;
+
+  houseRules?: HouseRules;
 
   likeCount: number;
   dislikeCount: number;
@@ -123,6 +128,11 @@ const PropertySchema = new Schema<PropertyDocument>(
     },
 
     location: { type: GeoJSONPointSchema, required: true },
+    locationId: {
+      type: Schema.Types.ObjectId,
+      ref: "Location",
+      required: true,
+    },
 
     amount: { type: Number, required: true, min: 0 },
     currency: { type: String, required: true, maxlength: 5 },
@@ -137,6 +147,7 @@ const PropertySchema = new Schema<PropertyDocument>(
 
     amenities: { type: AmenitiesSchema, default: {} },
     contact: { type: ContactSchema, required: true },
+    houseRules: { type: HouseRulesSchema, default: {} },
 
     likeCount: { type: Number, default: 0 },
     dislikeCount: { type: Number, default: 0 },
@@ -147,7 +158,7 @@ const PropertySchema = new Schema<PropertyDocument>(
 
     status: {
       type: String,
-      enum: ["available", "occupied", "sold", "pending"],
+      enum: ["available", "occupied", "sold", "pending", "draft"],
       default: "available",
     },
 

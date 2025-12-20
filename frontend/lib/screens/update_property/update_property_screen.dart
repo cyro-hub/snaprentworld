@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:snaprent/core/controllers/property_form_controller.dart';
-import 'package:snaprent/screens/property_screens/update_property_widgets/update_property_details.dart';
+import 'package:snaprent/screens/update_property/update_property_widgets/update_property_details.dart';
 
 class UpdatePropertyScreen extends ConsumerStatefulWidget {
   final String propertyId;

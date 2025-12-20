@@ -205,13 +205,6 @@ export default class AuthController {
         user.refreshToken = refreshToken;
         await user.save({ session });
 
-        console.log({
-          accessToken,
-          refreshToken,
-          tokenType: "Bearer",
-          expiresIn: this.jwt.accessTokenExpiry,
-        });
-
         return this.responseManager
           .auth(
             "Login successful",
@@ -277,6 +270,7 @@ export default class AuthController {
   authenticate = this.asyncHandler.handler(
     (req: Request, res: Response, next: NextFunction) => {
       const authHeader = req.headers.authorization;
+
       const token = authHeader?.split(" ")[1];
 
       if (!token) {

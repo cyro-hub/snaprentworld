@@ -210,7 +210,7 @@ class _SearchDrawerState extends ConsumerState<SearchDrawer> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                subtitle: Text(property.location.city),
+                                subtitle: Text(property.location.city ?? ""),
                                 trailing: const Icon(
                                   Icons.arrow_forward_ios,
                                   size: 16,

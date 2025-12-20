@@ -1,55 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:snaprent/core/constant.dart';
+import 'package:snaprent/core/controllers/property_draft_controller.dart';
 import 'package:snaprent/core/controllers/property_form_controller.dart';
-import 'package:snaprent/core/mock_data.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
 import 'package:snaprent/widgets/input_widget.dart';
 
-class PropertyDetailsPage extends ConsumerStatefulWidget {
+class PropertyFacilitiesPage extends ConsumerStatefulWidget {
   final VoidCallback onNext;
   final VoidCallback onPrevious;
 
-  const PropertyDetailsPage({
+  const PropertyFacilitiesPage({
     required this.onNext,
     required this.onPrevious,
     super.key,
   });
 
   @override
-  ConsumerState<PropertyDetailsPage> createState() =>
-      _PropertyDetailsPageState();
+  ConsumerState<PropertyFacilitiesPage> createState() =>
+      _PropertyFacilitiesPageState();
 }
 
-class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
+class _PropertyFacilitiesPageState
+    extends ConsumerState<PropertyFacilitiesPage> {
   final _formKey = GlobalKey<FormState>();
 
-  late TextEditingController _sizeController;
-  late TextEditingController _floorLevelController;
+  final List<String> _types = ["shared", "private", "none"];
+
+  String? _bathroom = "none";
+  String? _toilet = "none";
+  String? _kitchen = "none";
 
   @override
   void initState() {
     super.initState();
     final property = ref.read(propertyFormController).property;
 
-    _sizeController = TextEditingController(text: property?.size ?? '');
-    _floorLevelController = TextEditingController(
-      text: property?.floorLevel?.toString() ?? '',
-    );
+    _bathroom = property?.amenities?.facilities?.bathroom ?? "none";
+    _toilet = property?.amenities?.facilities?.toilet ?? "none";
+    _kitchen = property?.amenities?.facilities?.kitchen ?? "none";
   }
 
   @override
   void dispose() {
-    _sizeController.dispose();
-    _floorLevelController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(propertyFormController);
     final notifier = ref.read(propertyFormController.notifier);
     final l10n = AppLocalizations.of(context)!;
+
+    final state = ref.watch(propertyFormController);
+
+    final draftState = ref.watch(propertyDraftProvider);
+    final draftNotifier = ref.read(propertyDraftProvider.notifier);
 
     return Padding(
       padding: const EdgeInsets.all(20.0),
@@ -64,7 +68,7 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                   children: [
                     const SizedBox(height: 20),
                     Text(
-                      l10n.tellUsAboutThePropertysKeyDetails,
+                      "Tell us about the Facilities of the property",
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -73,60 +77,59 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                     ),
                     const SizedBox(height: 20),
                     dropdownField(
-                      value: state.property?.type,
-                      label: l10n.propertyType,
-                      items: propertyTypes.map((type) {
-                        String propertyTypeKey = type["name"]!.toString();
-                        String localizedString = getLocalizedPropertyType(
-                          l10n,
-                          propertyTypeKey,
-                        );
-                        return DropdownMenuItem(
-                          value: propertyTypeKey,
-                          child: Text(localizedString),
-                        );
-                      }).toList(),
+                      label: "Toilet",
+                      value: _toilet,
+                      items: _types
+                          .map(
+                            (f) => DropdownMenuItem(value: f, child: Text(f)),
+                          )
+                          .toList(),
                       onChanged: (val) {
-                        if (val != null) {
-                          notifier.updateType(val);
-                        }
+                        setState(() => _toilet = val);
+                        notifier.updateFacilityToilet(val);
                       },
-                      validator: (v) => v == null || v.isEmpty
-                          ? l10n.selectPropertyType
-                          : null,
+                      validator: (v) => v == null ? "Select toilet type" : null,
                     ),
                     const SizedBox(height: 20),
-                    textField(
-                      controller: _sizeController,
-                      label: l10n.size,
-                      hintText: 'e.g., 25m²',
-                      keyboardType: TextInputType.number,
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return l10n.enterSize;
-                        notifier.updateSize(v);
-                        return null;
+                    dropdownField(
+                      label: "Bathroom",
+                      value: _bathroom,
+                      items: _types
+                          .map(
+                            (f) => DropdownMenuItem(value: f, child: Text(f)),
+                          )
+                          .toList(),
+                      onChanged: (val) {
+                        setState(() => _bathroom = val);
+                        notifier.updateFacilityBathroom(val);
                       },
+                      validator: (v) =>
+                          v == null ? "Select bathroom type" : null,
                     ),
                     const SizedBox(height: 20),
-                    if (state.property?.type != "land")
-                      textField(
-                        controller: _floorLevelController,
-                        label: l10n.floorLevel,
-                        hintText: 'e.g., 2',
-                        keyboardType: TextInputType.number,
-                        validator: (v) {
-                          if (v == null || v.isEmpty)
-                            return l10n.enterFloorLevel;
-                          notifier.updateFloorLevel(v);
-                          return null;
-                        },
-                      ),
+                    dropdownField(
+                      label: "Kitchen",
+                      value: _kitchen,
+                      items: _types
+                          .map(
+                            (f) => DropdownMenuItem(value: f, child: Text(f)),
+                          )
+                          .toList(),
+                      onChanged: (val) {
+                        setState(() => _kitchen = val);
+                        notifier.updateFacilityKitchen(val);
+                      },
+                      validator: (v) =>
+                          v == null ? "Select payment frequency" : null,
+                    ),
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),
             ),
           ),
           const SizedBox(height: 20),
+
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -148,9 +151,12 @@ class _PropertyDetailsPageState extends ConsumerState<PropertyDetailsPage> {
                 ),
               ),
               ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   FocusScope.of(context).unfocus();
                   if (_formKey.currentState?.validate() ?? false) {
+                    await draftNotifier.saveDraft(
+                      data: draftNotifier.buildStep6Draft(state.property!),
+                    );
                     widget.onNext();
                   }
                 },

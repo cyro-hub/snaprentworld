@@ -115,7 +115,7 @@ class HomeController extends StateNotifier<HomeState> {
 
     try {
       final userLocation = ref.read(locationProvider);
-      final data = await ref.read(apiServiceProvider).get('properties/cities', {
+      final data = await ref.read(apiServiceProvider).get('locations/cities', {
         "country": userLocation.country ?? '',
       });
       final newCities = List<String>.from(data["data"]);

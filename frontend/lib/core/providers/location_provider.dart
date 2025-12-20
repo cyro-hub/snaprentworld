@@ -56,7 +56,7 @@ class LocationNotifier extends StateNotifier<UserLocation> {
   }
 
   Future<void> initialLocationCheck() async {
-    ref.read(isLoadingProvider.notifier).state = true;
+    ref.read(globalLoadingProvider.notifier).state = true;
 
     try {
       final locationHasLoaded = await _loadSavedLocation();
@@ -67,7 +67,7 @@ class LocationNotifier extends StateNotifier<UserLocation> {
     } catch (_) {
       // swallow errors, state will remain unchanged
     } finally {
-      ref.read(isLoadingProvider.notifier).state = false;
+      ref.read(globalLoadingProvider.notifier).state = false;
     }
   }
 

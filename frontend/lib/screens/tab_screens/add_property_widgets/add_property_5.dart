@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:snaprent/core/controllers/property_draft_controller.dart';
 import 'package:snaprent/core/controllers/property_form_controller.dart';
 import 'package:snaprent/core/providers/is_loading_provider.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -38,6 +39,7 @@ class _PropertyLocationCoordinatePageState
     ref.read(locationProvider.notifier).listenToServiceStatus();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _centerMapAndPinUser();
       setState(() => _showNote = true);
       Timer(const Duration(seconds: 6), () {
         if (mounted) setState(() => _showNote = false);
@@ -51,6 +53,7 @@ class _PropertyLocationCoordinatePageState
 
   Future<void> _centerMapAndPinUser() async {
     try {
+      ref.read(globalLoadingProvider.notifier).state = true;
       final notifier = ref.read(propertyFormController.notifier);
 
       final position = await Geolocator.getCurrentPosition(
@@ -73,20 +76,25 @@ class _PropertyLocationCoordinatePageState
             "Could not get location. Please make suree your location is turn on.",
             type: SnackbarType.warning,
           );
+    } finally {
+      ref.read(globalLoadingProvider.notifier).state = false;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(propertyFormController);
+
     final notifier = ref.read(propertyFormController.notifier);
-    final isMapLoading = ref.watch(isLoadingProvider);
+
     final l10n = AppLocalizations.of(context)!;
+
+    final draftNotifier = ref.read(propertyDraftProvider.notifier);
 
     final CameraPosition initialCameraPosition = CameraPosition(
       target: LatLng(
-        state.property?.coordinates?[1] ?? 0.0,
-        state.property?.coordinates?[0] ?? 0.0,
+        state.property?.location.coordinates[1] ?? 0.0,
+        state.property?.location.coordinates[0] ?? 0.0,
       ),
       zoom: 15,
     );
@@ -95,8 +103,8 @@ class _PropertyLocationCoordinatePageState
       Marker(
         markerId: const MarkerId('propertyLocation'),
         position: LatLng(
-          state.property?.coordinates?[1] ?? 0.0,
-          state.property?.coordinates?[0] ?? 0.0,
+          state.property?.location.coordinates[1] ?? 0.0,
+          state.property?.location.coordinates[0] ?? 0.0,
         ),
       ),
     };
@@ -109,8 +117,9 @@ class _PropertyLocationCoordinatePageState
             markers: markers,
             onMapCreated: (GoogleMapController controller) async {
               _mapController = controller;
-              if (_mapStyle != null)
+              if (_mapStyle != null) {
                 await _mapController!.setMapStyle(_mapStyle!);
+              }
               if (mounted) ref.read(isLoadingProvider.notifier).state = false;
             },
             onTap: (LatLng location) {
@@ -120,8 +129,6 @@ class _PropertyLocationCoordinatePageState
             myLocationEnabled: false,
             zoomControlsEnabled: false,
           ),
-
-          if (isMapLoading) const Center(child: CircularProgressIndicator()),
 
           if (_showNote)
             Positioned(
@@ -212,7 +219,13 @@ class _PropertyLocationCoordinatePageState
                   ),
                 ),
                 ElevatedButton(
-                  onPressed: widget.onNext,
+                  onPressed: () async {
+                    await draftNotifier.saveDraft(
+                      data: draftNotifier.buildStep5Draft(state.property!),
+                    );
+
+                    widget.onNext();
+                  },
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       vertical: 16,

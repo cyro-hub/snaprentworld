@@ -1,34 +1,39 @@
-import 'package:snaprent/core/models/property_form_state/place_state.dart';
-import 'package:snaprent/core/models/property_form_state/property.dart';
+import 'package:snaprent/core/models/property/property.dart';
 
 class PropertyFormState {
-  final List<Place>? places;
   final Property? property;
+  final Property? updatingProperty;
   final bool isLoading;
 
-  const PropertyFormState({this.places, this.property, this.isLoading = false});
+  const PropertyFormState({
+    this.property,
+    this.updatingProperty,
+    this.isLoading = false,
+  });
 
   PropertyFormState copyWith({
-    List<Place>? places,
     Property? property,
+    Property? updatingProperty,
     bool? isLoading,
   }) {
     return PropertyFormState(
-      places: places ?? this.places,
       property: property ?? this.property,
+      updatingProperty: updatingProperty ?? this.updatingProperty,
       isLoading: isLoading ?? this.isLoading,
     );
   }
 
   factory PropertyFormState.fromJson(Map<String, dynamic> json) {
-    final placeList = json['places'] as List<dynamic>?;
     final propertyMap = json['property'] as Map<String, dynamic>?;
+    final updatingPropertyMap =
+        json['updatingProperty'] as Map<String, dynamic>?;
 
     return PropertyFormState(
-      places: (placeList != null
-          ? placeList.map((p) => Place.fromJson(p)).toList()
-          : null),
-      property: propertyMap != null ? Property.fromMap(propertyMap) : null,
+      property: propertyMap != null ? Property.fromJson(propertyMap) : null,
+      updatingProperty: updatingPropertyMap != null
+          ? Property.fromJson(updatingPropertyMap)
+          : null,
+      isLoading: json['isLoading'] as bool? ?? false,
     );
   }
 }

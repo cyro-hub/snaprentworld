@@ -8,6 +8,8 @@ import AuthController from "../controllers/authController";
 import ReelsRouter from "./propertyReelsRouter";
 import TokenRouter from "./tokenRouter";
 import PropertyTypeRouter from "./propertyTypeRouter";
+import LocationRouter from "./locationRouter";
+import PropertyDraftRouter from "./propertyDraftRouter";
 
 @injectable()
 export default class AppRouter {
@@ -15,13 +17,15 @@ export default class AppRouter {
 
   constructor(
     private propertyRouter: PropertyRouter,
+    private propertyDraftRouter: PropertyDraftRouter,
     private reelsRouter: ReelsRouter,
     private authRouter: AuthRouter,
     private tokenRouter: TokenRouter,
     private rateLimiter: RateLimiterService,
     private userRouter: UserRouter,
     private propertyTypeRouter: PropertyTypeRouter,
-    private authController: AuthController
+    private authController: AuthController,
+    private locationRouter: LocationRouter
   ) {
     this.appRouter = Router();
     this.initializeRoutes();
@@ -32,6 +36,12 @@ export default class AppRouter {
       "/properties",
       this.rateLimiter.searchLimiter,
       this.propertyRouter.propertyRouter
+    );
+
+    this.appRouter.use(
+      "/properties/drafts",
+      this.rateLimiter.searchLimiter,
+      this.propertyDraftRouter.propertyDraftRouter
     );
 
     this.appRouter.use(
@@ -63,6 +73,12 @@ export default class AppRouter {
       "/token",
       this.rateLimiter.loginLimiter,
       this.tokenRouter.tokenRouter
+    );
+
+    this.appRouter.use(
+      "/locations",
+      this.rateLimiter.searchLimiter,
+      this.locationRouter.locationRouter
     );
   }
 }

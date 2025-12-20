@@ -22,12 +22,7 @@ export default class PropertyController {
     async (req: Request, res: Response, next: NextFunction) => {
       const userId = (req.user as any)?._id;
 
-      const newProperty = { ...req.body };
-
-      const property = await this.propertyService.createProperty(
-        newProperty,
-        userId
-      );
+      const property = await this.propertyService.createProperty(userId);
 
       return this.responseManager
         .success("Property created successfully", property)
@@ -223,18 +218,6 @@ export default class PropertyController {
       return this.responseManager
         .success("Properties fetched successfully", results)
         .send(res);
-    }
-  );
-
-  getUniqueCities = this.asyncHandler.handler(
-    async (req: Request, res: Response, next: NextFunction) => {
-      const towns = await this.propertyService.getUniqueCities(
-        (req.query.country as string) || null
-      );
-
-      return this.responseManager
-        .success("Towns fetched successfully", towns)
-        .send(res, 200);
     }
   );
 

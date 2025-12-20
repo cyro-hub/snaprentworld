@@ -24,6 +24,18 @@ class Amenities {
     'facilities': facilities?.toJson(),
     'features': features?.toJson(),
   };
+
+  Amenities copyWith({
+    Essentials? essentials,
+    Facilities? facilities,
+    Features? features,
+  }) {
+    return Amenities(
+      essentials: essentials ?? this.essentials,
+      facilities: facilities ?? this.facilities,
+      features: features ?? this.features,
+    );
+  }
 }
 
 class Essentials {
@@ -52,6 +64,20 @@ class Essentials {
     'meterType': meterType,
     'internet': internet,
   };
+
+  Essentials copyWith({
+    bool? electricity,
+    bool? waterAvailable,
+    String? meterType,
+    bool? internet,
+  }) {
+    return Essentials(
+      electricity: electricity ?? this.electricity,
+      waterAvailable: waterAvailable ?? this.waterAvailable,
+      meterType: meterType ?? this.meterType,
+      internet: internet ?? this.internet,
+    );
+  }
 }
 
 class Facilities {
@@ -72,6 +98,14 @@ class Facilities {
     'bathroom': bathroom,
     'kitchen': kitchen,
   };
+
+  Facilities copyWith({String? toilet, String? bathroom, String? kitchen}) {
+    return Facilities(
+      toilet: toilet ?? this.toilet,
+      bathroom: bathroom ?? this.bathroom,
+      kitchen: kitchen ?? this.kitchen,
+    );
+  }
 }
 
 class Features {
@@ -104,4 +138,20 @@ class Features {
     'ceilingFan': ceilingFan,
     'tiledFloor': tiledFloor,
   };
+
+  Features copyWith({
+    bool? furnished,
+    bool? parking,
+    bool? balcony,
+    bool? ceilingFan,
+    bool? tiledFloor,
+  }) {
+    return Features(
+      furnished: furnished ?? this.furnished,
+      parking: parking ?? this.parking,
+      balcony: balcony ?? this.balcony,
+      ceilingFan: ceilingFan ?? this.ceilingFan,
+      tiledFloor: tiledFloor ?? this.tiledFloor,
+    );
+  }
 }

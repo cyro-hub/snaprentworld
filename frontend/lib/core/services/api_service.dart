@@ -129,6 +129,7 @@ class ApiService {
     String errorMessage = 'Request failed.';
     if (e.response != null && e.response!.data != null) {
       final dynamic data = e.response!.data;
+
       if (data is Map && data.containsKey('message')) {
         errorMessage = data['message'];
       } else {
@@ -140,7 +141,8 @@ class ApiService {
     _ref
         .read(snackbarNotifierProvider.notifier)
         .show(errorMessage, type: SnackbarType.error);
-    throw Exception(errorMessage);
+
+    throw e;
   }
 
   Future<void> _checkConnectivity() async {

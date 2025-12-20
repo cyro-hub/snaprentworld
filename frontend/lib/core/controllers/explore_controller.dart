@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:snaprent/core/models/explore_state/explore_property_filter.dart';
@@ -158,10 +159,12 @@ class ExploreController extends StateNotifier<ExploreState> {
         return Property.fromJson(data["data"]);
       }
       return null;
-    } catch (_) {
-      ref
-          .read(snackbarNotifierProvider.notifier)
-          .show("Error fetching property", type: SnackbarType.error);
+    } catch (error) {
+      if (error is! DioException) {
+        ref
+            .read(snackbarNotifierProvider.notifier)
+            .show("Error fetching property", type: SnackbarType.error);
+      }
       return null;
     }
   }

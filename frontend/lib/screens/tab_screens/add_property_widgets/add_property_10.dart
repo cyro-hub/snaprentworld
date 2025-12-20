@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:snaprent/core/controllers/property_draft_controller.dart';
 import 'package:snaprent/core/controllers/property_form_controller.dart';
 import 'package:snaprent/core/providers/language_provider.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
@@ -28,6 +29,7 @@ class _PropertyContactPageState extends ConsumerState<PropertyContactPage> {
   late TextEditingController _agentNameController;
   late TextEditingController _phoneController;
   late TextEditingController _whatsappController;
+  late TextEditingController _emailController;
 
   @override
   void initState() {
@@ -35,10 +37,17 @@ class _PropertyContactPageState extends ConsumerState<PropertyContactPage> {
     final property = ref.read(propertyFormController).property;
 
     _agentNameController = TextEditingController(
-      text: property?.agentName ?? '',
+      text: property?.contact.agentName ?? '',
     );
-    _phoneController = TextEditingController(text: property?.phone ?? '');
-    _whatsappController = TextEditingController(text: property?.whatsapp ?? '');
+    _phoneController = TextEditingController(
+      text: property?.contact.phone ?? '',
+    );
+    _whatsappController = TextEditingController(
+      text: property?.contact.whatsapp ?? '',
+    );
+    _emailController = TextEditingController(
+      text: property?.contact.email ?? '',
+    );
   }
 
   @override
@@ -47,6 +56,7 @@ class _PropertyContactPageState extends ConsumerState<PropertyContactPage> {
     _agentNameController.dispose();
     _phoneController.dispose();
     _whatsappController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -63,9 +73,14 @@ class _PropertyContactPageState extends ConsumerState<PropertyContactPage> {
   @override
   Widget build(BuildContext context) {
     final notifier = ref.read(propertyFormController.notifier);
+
     final lang = ref.read(languageProvider.notifier).getLang();
+
     final state = ref.watch(propertyFormController);
+
     final isLoading = state.isLoading;
+
+    final draftNotifier = ref.read(propertyDraftProvider.notifier);
 
     final l10n = AppLocalizations.of(context)!;
 
@@ -106,6 +121,27 @@ class _PropertyContactPageState extends ConsumerState<PropertyContactPage> {
                       },
                     ),
                     const SizedBox(height: 20),
+                    // Agent Name
+                    textField(
+                      controller: _emailController,
+                      label: "Email",
+                      hintText: "Email",
+                      onChanged: (v) => _onChangedDebounced(
+                        value: v,
+                        updateFunction: notifier.updateEmail,
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return "Enter email";
+                        }
+                        final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
+                        if (!emailRegex.hasMatch(v.trim())) {
+                          return "Enter a valid email";
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 20),
                     // Phone Number
                     phoneField(
                       controller: _phoneController,
@@ -122,7 +158,7 @@ class _PropertyContactPageState extends ConsumerState<PropertyContactPage> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 4),
                     // Whatsapp Number
                     phoneField(
                       controller: _whatsappController,
@@ -168,11 +204,16 @@ class _PropertyContactPageState extends ConsumerState<PropertyContactPage> {
               ElevatedButton(
                 onPressed: isLoading
                     ? null
-                    : () {
+                    : () async {
                         FocusScope.of(context).unfocus();
 
                         if (_formKey.currentState?.validate() ?? false) {
-                          notifier.onSubmit(widget.onNext);
+                          await draftNotifier.saveDraft(
+                            data: draftNotifier.buildStep10Draft(
+                              state.property!,
+                            ),
+                          );
+                          widget.onNext();
                         }
                       },
                 style: ElevatedButton.styleFrom(
@@ -185,21 +226,10 @@ class _PropertyContactPageState extends ConsumerState<PropertyContactPage> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      )
-                    : Text(
-                        l10n.submit,
-                        style: const TextStyle(color: Colors.white),
-                      ),
+                child: Text(
+                  l10n.next,
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ),

@@ -273,7 +273,7 @@ class _ExploreDrawerState extends ConsumerState<ExploreDrawer> {
                   _buildDetailItem(
                     Icons.location_on,
                     l10n.location,
-                    "${property.location!.city}, ${property.location!.country}",
+                    property.location!.address ?? "N/A",
                   ),
                 if (property.size != null && property.size!.isNotEmpty)
                   _buildDetailItem(

@@ -8,7 +8,7 @@ class SnackbarOverlay {
   static void show({
     required String message,
     required Color background,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(seconds: 5),
   }) {
     final overlay = _overlayKey.currentState;
     if (overlay == null) return;
@@ -33,7 +33,14 @@ class SnackbarOverlay {
                 ),
               ],
             ),
-            child: Text(message, style: const TextStyle(color: Colors.white)),
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
         ),
       ),

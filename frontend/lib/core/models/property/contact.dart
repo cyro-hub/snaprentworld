@@ -32,4 +32,18 @@ class Contact {
       'email': email,
     };
   }
+
+  Contact copyWith({
+    String? phone,
+    String? whatsapp,
+    String? agentName,
+    String? email,
+  }) {
+    return Contact(
+      phone: phone ?? this.phone,
+      whatsapp: whatsapp ?? this.whatsapp,
+      agentName: agentName ?? this.agentName,
+      email: email ?? this.email,
+    );
+  }
 }

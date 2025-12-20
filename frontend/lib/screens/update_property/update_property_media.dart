@@ -4,7 +4,7 @@ import 'package:snaprent/core/controllers/property_form_controller.dart';
 import 'package:snaprent/core/routes_config/go_router.dart';
 import 'package:snaprent/l10n/app_localizations.dart';
 import 'package:snaprent/screens/tab_screens/add_property_widgets/add_property_video.dart';
-import 'package:snaprent/screens/property_screens/update_property_widgets/update_property_images.dart';
+import 'package:snaprent/screens/update_property/update_property_widgets/update_property_images.dart';
 
 class UpdatePropertyMediaScreen extends ConsumerStatefulWidget {
   final String propertyId;

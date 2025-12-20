@@ -13,8 +13,8 @@ import 'package:snaprent/screens/onboarding_screen.dart';
 import 'package:snaprent/screens/splash_screen.dart';
 import 'package:snaprent/screens/tab_screens/add_property_screen.dart';
 import 'package:snaprent/screens/property_screens/property_screen.dart';
-import 'package:snaprent/screens/property_screens/update_property_media.dart';
-import 'package:snaprent/screens/property_screens/update_property_screen.dart';
+// import 'package:snaprent/screens/property_screens/update_property_media.dart';
+// import 'package:snaprent/screens/property_screens/update_property_screen.dart';
 import 'package:snaprent/screens/tab_screens/home_screen.dart';
 import 'package:snaprent/screens/tab_screens/explore_screen.dart';
 import 'package:snaprent/screens/tab_screens/favourite_screen.dart';
@@ -74,20 +74,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/buy_token', builder: (_, __) => const BuyTokenScreen()),
 
       GoRoute(path: '/explore', builder: (_, __) => const ExploreScreen()),
-      GoRoute(
-        path: '/update_property/:propertyId',
-        builder: (_, state) {
-          final propertyId = state.pathParameters['propertyId']!;
-          return UpdatePropertyScreen(propertyId: propertyId);
-        },
-      ),
-      GoRoute(
-        path: '/update_property/media/:propertyId',
-        builder: (_, state) {
-          final propertyId = state.pathParameters['propertyId']!;
-          return UpdatePropertyMediaScreen(propertyId: propertyId);
-        },
-      ),
+      // GoRoute(
+      //   path: '/update_property/:propertyId',
+      //   builder: (_, state) {
+      //     final propertyId = state.pathParameters['propertyId']!;
+      //     return UpdatePropertyScreen(propertyId: propertyId);
+      //   },
+      // ),
+      // GoRoute(
+      //   path: '/update_property/media/:propertyId',
+      //   builder: (_, state) {
+      //     final propertyId = state.pathParameters['propertyId']!;
+      //     return UpdatePropertyMediaScreen(propertyId: propertyId);
+      //   },
+      // ),
       GoRoute(
         path: '/property/:propertyId',
         builder: (_, state) {

@@ -8,31 +8,39 @@ import { PropertyViewing } from "../../models/property/propertyViewing";
 import { PropertyReport } from "../../models/property/propertyReport";
 import { TokenServices } from "../tokenService";
 import { Token } from "../../models/token";
-import Place from "../../models/places";
 import Fuse from "fuse.js";
+import { LocationServices } from "../locationService";
+import { PropertyDraft } from "../../models/property/propertyDraft";
 
 @injectable()
 export class PropertyServices extends Services<PropertyDocument> {
   constructor(
     protected transactionManager: TransactionManager,
-    private tokenService: TokenServices
+    private locationService: LocationServices
   ) {
     super(Property);
   }
 
-  public createProperty = async (
-    args: Partial<PropertyDocument>,
-    userId: string
-  ): Promise<PropertyDocument> => {
+  public createProperty = async (userId: string): Promise<PropertyDocument> => {
     return this.transactionManager.withTransaction(async () => {
       const session = this.transactionManager.session;
 
-      const user = await User.findById(userId ?? args.userId).session(session);
+      const validatedUserId = this.validateObjectId(userId);
+
+      const draft = await PropertyDraft.findOne({
+        userId: validatedUserId,
+        completed: false,
+      });
+
+      const args = draft?.data;
+      if (!args) throw new Error("No draft data found");
+
+      const user = await User.findById(validatedUserId).session(session);
       if (!user) throw new Error("User not found");
 
       const updatedToken = await Token.findOneAndUpdate(
         {
-          userId: new Types.ObjectId(userId ?? args.userId),
+          userId: validatedUserId,
           balance: { $gt: 0 },
         },
         [
@@ -53,37 +61,36 @@ export class PropertyServices extends Services<PropertyDocument> {
           "No available tokens left. Please purchase one to continue."
         );
 
-      const tempProperty = new this.model(args);
-      const validationError = tempProperty.validateSync();
-      if (validationError) throw validationError;
+      const location = await this.locationService.createLocation(
+        args.location!,
+        session!
+      );
 
-      const [createdProperty] = await this.model.create([args], { session });
-      const propertyId = createdProperty._id;
+      const propertyArgs = {
+        ...args,
+        locationId: location._id,
+        userId: validatedUserId,
+        status: "pending",
+        currency: this.locationService
+          .getCurrencySymbol(location.country!)
+          .symbol.toString(),
+        location: {
+          address: location.address,
+          coordinates: location.coordinates,
+          city: location.city,
+        },
+      };
 
-      user.uploadedProperties.push(propertyId as Types.ObjectId);
+      const createdProperty = await new this.model(propertyArgs).save({
+        session,
+      });
+
+      user.uploadedProperties.push(createdProperty._id as Types.ObjectId);
       await user.save({ session });
 
-      const { country, city } = createdProperty.location;
-      const cityExists = await Place.exists({ country, city }).session(session);
+      draft.step = draft.step + 1;
 
-      if (!cityExists) {
-        const basePlace = await Place.findOne({ country })
-          .lean()
-          .session(session);
-
-        const placeData = basePlace
-          ? {
-              ...basePlace,
-              _id: undefined,
-              city,
-              city_ascii: city,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            }
-          : { country, city, createdAt: new Date(), updatedAt: new Date() };
-
-        await Place.create([placeData], { session });
-      }
+      await draft.save({ session });
 
       return createdProperty;
     });
@@ -882,24 +889,6 @@ export class PropertyServices extends Services<PropertyDocument> {
     return results;
   }
 
-  public getUniqueCities = async (country: string | null) => {
-    let pipeline = [];
-
-    if (country) {
-      pipeline.push({
-        $match: { "location.country": country },
-      });
-    }
-
-    pipeline.push({
-      $group: { _id: "$location.city" },
-    });
-
-    const cities = await this.model.aggregate(pipeline);
-
-    return cities.map((city) => city._id);
-  };
-
   public getFavouriteProperties = async (
     _ids: string[],
     userId?: string,
@@ -950,7 +939,7 @@ export class PropertyServices extends Services<PropertyDocument> {
   public changeStatusCronOperation = async () => {
     await this.model.updateMany(
       { expiresAt: { $lte: new Date() } },
-      { $set: { status: false } }
+      { $set: { status: "pending" } }
     );
   };
 }

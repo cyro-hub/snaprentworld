@@ -72,7 +72,8 @@ class _PropertyCardState extends ConsumerState<PropertyCard> {
                   top: Radius.circular(16),
                 ),
                 child: CachedNetworkImage(
-                  imageUrl: widget.property.images[0],
+                  
+                  imageUrl: widget.property.images[0] ?? '',
                   height: 180,
                   width: double.infinity,
                   fit: BoxFit.cover,

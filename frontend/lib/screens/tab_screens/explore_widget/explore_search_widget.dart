@@ -88,7 +88,9 @@ class _ExploreSearchDrawerState extends ConsumerState<ExploreSearchDrawer> {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.only(top: 40, left: 16, right: 16),
-      decoration: const BoxDecoration(color: Color.fromARGB(75, 255, 255, 255)),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.2), // Glass look
+      ),
       child: Column(
         children: [
           /// SEARCH FIELD

@@ -1,9 +1,9 @@
 import { Schema } from "mongoose";
 
-export type ToiletType = "private" | "shared";
-export type BathroomType = "private" | "shared";
-export type KitchenType = "private" | "shared";
-export type MeterType = "prepaid" | "postpaid";
+export type ToiletType = "private" | "shared" | "none";
+export type BathroomType = "private" | "shared" | "none";
+export type KitchenType = "private" | "shared" | "none";
+export type MeterType = "prepaid" | "postpaid" | "none";
 
 export interface Essentials {
   electricity: boolean;
@@ -36,7 +36,7 @@ export const EssentialsSchema = new Schema<Essentials>(
   {
     electricity: { type: Boolean, default: false },
     waterAvailable: { type: Boolean, default: false },
-    meterType: { type: String, enum: ["prepaid", "postpaid"] },
+    meterType: { type: String, enum: ["prepaid", "postpaid", "none"] },
     internet: { type: Boolean, default: false },
   },
   { _id: false }
@@ -44,9 +44,9 @@ export const EssentialsSchema = new Schema<Essentials>(
 
 export const FacilitiesSchema = new Schema<Facilities>(
   {
-    toilet: { type: String, enum: ["private", "shared"] },
-    bathroom: { type: String, enum: ["private", "shared"] },
-    kitchen: { type: String, enum: ["private", "shared"] },
+    toilet: { type: String, enum: ["private", "shared", "none"] },
+    bathroom: { type: String, enum: ["private", "shared", "none"] },
+    kitchen: { type: String, enum: ["private", "shared", "none"] },
   },
   { _id: false }
 );
